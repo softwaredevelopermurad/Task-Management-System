@@ -1,26 +1,43 @@
 /**
- * components/Avatar.jsx — adın baş hərfləri ilə dairə
- * Rəng addan hesablanır: eyni insan hər yerdə eyni rəngdə görünür.
+ * components/RouteGuards.jsx
+ * ------------------------------------------------------------
+ * ProtectedRoute — yalnız daxil olmuş istifadəçilər (yoxsa → /login)
+ * GuestRoute     — yalnız daxil OLMAMIŞ istifadəçilər (login, register)
+ * AdminRoute     — yalnız admin
  */
-import { initials } from '../utils/format'
+import { Suspense } from 'react'
+import { Navigate, Outlet, useLocation } from 'react-router'
+import { useAuth } from '../hooks/useAuth'
+import { PageLoader } from './Spinner'
 
-const COLORS = ['#2f5bea', '#0f8a6c', '#c2410c', '#7c3aed', '#be123c', '#0369a1', '#a16207', '#4d7c0f']
+export function ProtectedRoute() {
+  const { status } = useAuth()
+  const location = useLocation()
 
-function colorFor(text = '') {
-  let hash = 0
-  for (const ch of text) hash = (hash * 31 + ch.charCodeAt(0)) | 0
-  return COLORS[Math.abs(hash) % COLORS.length]
+  if (status === 'checking') return <PageLoader label="Sessiya yoxlanılır…" />
+  if (status !== 'authenticated') {
+    // Girişdən sonra istifadəçini getmək istədiyi səhifəyə qaytarırıq
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  }
+  return <Outlet />
 }
 
-export default function Avatar({ name, size = 32, title }) {
+export function GuestRoute() {
+  const { status } = useAuth()
+  const location = useLocation()
+
+  if (status === 'checking') return <PageLoader label="Sessiya yoxlanılır…" />
+  if (status === 'authenticated') return <Navigate to={location.state?.from ?? '/'} replace />
+
   return (
-    <span
-      className="inline-grid shrink-0 place-items-center rounded-full font-semibold tracking-[0.02em] text-white select-none"
-      style={{ width: size, height: size, fontSize: size * 0.4, background: colorFor(name) }}
-      title={title ?? name}
-      aria-hidden="true"
-    >
-      {initials(name)}
-    </span>
+    <Suspense fallback={<PageLoader />}>
+      <Outlet />
+    </Suspense>
   )
+}
+
+export function AdminRoute() {
+  const { isAdmin } = useAuth()
+  if (!isAdmin) return <Navigate to="/" replace />
+  return <Outlet />
 }
