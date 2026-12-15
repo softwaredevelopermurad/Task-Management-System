@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * controllers/dashboard.js
@@ -10,9 +10,9 @@
  *   - layihə sayı
  */
 
-const Task = require('../models/Task');
-const { sendSuccess } = require('../utils/apiResponse');
-const { getUserProjectIds } = require('../utils/projectAccess');
+const Task = require("../models/Task");
+const { sendSuccess } = require("../utils/apiResponse");
+const { getUserProjectIds } = require("../utils/projectAccess");
 
 const { TASK_STATUS } = Task;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -27,18 +27,28 @@ async function getDashboard(req, res) {
   const notDone = { $ne: TASK_STATUS.DONE };
 
   const [byStatus, overdueCount, dueSoon] = await Promise.all([
-    Task.aggregate([{ $match: myTasks }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+    Task.aggregate([
+      { $match: myTasks },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
     Task.countDocuments({ ...myTasks, status: notDone, dueDate: { $lt: now } }),
-    Task.find({ ...myTasks, status: notDone, dueDate: { $gte: now, $lte: weekLater } })
-      .select('title status priority dueDate project')
-      .populate('project', 'name')
+    Task.find({
+      ...myTasks,
+      status: notDone,
+      dueDate: { $gte: now, $lte: weekLater },
+    })
+      .select("title status priority dueDate project")
+      .populate("project", "name")
       .sort({ dueDate: 1, _id: 1 })
       .limit(10)
       .lean(),
   ]);
 
   const statusCounts = Object.fromEntries(
-    Object.values(TASK_STATUS).map((s) => [s, byStatus.find((r) => r._id === s)?.count ?? 0])
+    Object.values(TASK_STATUS).map((s) => [
+      s,
+      byStatus.find((r) => r._id === s)?.count ?? 0,
+    ]),
   );
 
   return sendSuccess(res, {

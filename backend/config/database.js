@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * config/database.js
@@ -10,11 +10,11 @@
  *  - Bağlantı hadisələri loglanır (disconnected / reconnected).
  */
 
-const mongoose = require('mongoose');
-const config = require('./env');
-const logger = require('./logger');
+const mongoose = require("mongoose");
+const config = require("./env");
+const logger = require("./logger");
 
-mongoose.set('strictQuery', true);
+mongoose.set("strictQuery", true);
 
 const MAX_RETRIES = 5;
 const MAX_DELAY_MS = 15_000;
@@ -34,9 +34,11 @@ function attachConnectionListeners() {
   listenersAttached = true;
 
   const { connection } = mongoose;
-  connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
-  connection.on('reconnected', () => logger.info('MongoDB reconnected'));
-  connection.on('error', (err) => logger.error({ err }, 'MongoDB connection error'));
+  connection.on("disconnected", () => logger.warn("MongoDB disconnected"));
+  connection.on("reconnected", () => logger.info("MongoDB reconnected"));
+  connection.on("error", (err) =>
+    logger.error({ err }, "MongoDB connection error"),
+  );
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -48,11 +50,14 @@ async function connectDB() {
       attachConnectionListeners(); // ilk uğurlu qoşulmadan sonra (retry zamanı səs-küy olmasın)
       logger.info(
         { host: mongoose.connection.host, db: mongoose.connection.name },
-        'MongoDB connected'
+        "MongoDB connected",
       );
       return mongoose.connection;
     } catch (err) {
-      logger.error({ err: { message: err.message }, attempt }, 'MongoDB connection attempt failed');
+      logger.error(
+        { err: { message: err.message }, attempt },
+        "MongoDB connection attempt failed",
+      );
       if (attempt >= MAX_RETRIES) throw err;
 
       const delay = Math.min(1000 * 2 ** attempt, MAX_DELAY_MS);
@@ -65,7 +70,7 @@ async function connectDB() {
 async function disconnectDB() {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.connection.close();
-    logger.info('MongoDB connection closed');
+    logger.info("MongoDB connection closed");
   }
 }
 

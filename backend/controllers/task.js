@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * controllers/task.js
@@ -14,11 +14,16 @@
  *   member              — yalnız özünün yaratdığı və ya özünə təyin olunanı
  */
 
-const Task = require('../models/Task');
-const Comment = require('../models/Comment');
-const AppError = require('../utils/AppError');
-const { sendSuccess } = require('../utils/apiResponse');
-const { getPagination, buildPaginationMeta, parseSort, escapeRegex } = require('../utils/pagination');
+const Task = require("../models/Task");
+const Comment = require("../models/Comment");
+const AppError = require("../utils/AppError");
+const { sendSuccess } = require("../utils/apiResponse");
+const {
+  getPagination,
+  buildPaginationMeta,
+  parseSort,
+  escapeRegex,
+} = require("../utils/pagination");
 const {
   getProjectWithAccess,
   getTaskWithAccess,
@@ -26,28 +31,30 @@ const {
   canManage,
   assertProjectActive,
   isAdmin,
-} = require('../utils/projectAccess');
+} = require("../utils/projectAccess");
 
 const { TASK_STATUS } = Task;
 
 const TASK_SORT_FIELDS = {
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  dueDate: 'dueDate',
-  priority: 'priorityRank',
-  title: 'title',
-  status: 'status',
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  dueDate: "dueDate",
+  priority: "priorityRank",
+  title: "title",
+  status: "status",
 };
 
 const POPULATE = [
-  { path: 'assignee', select: 'name email' },
-  { path: 'createdBy', select: 'name email' },
-  { path: 'project', select: 'name status' },
+  { path: "assignee", select: "name email" },
+  { path: "createdBy", select: "name email" },
+  { path: "project", select: "name status" },
 ];
 
 function assertAssigneeIsMember(project, assigneeId) {
   if (assigneeId && !project.getMemberRole(assigneeId)) {
-    throw AppError.badRequest('Assignee must be a member of the project', { code: 'INVALID_ASSIGNEE' });
+    throw AppError.badRequest("Assignee must be a member of the project", {
+      code: "INVALID_ASSIGNEE",
+    });
   }
 }
 
@@ -72,11 +79,11 @@ async function buildTaskFilter(query, user) {
   if (query.priority?.length) filter.priority = { $in: query.priority };
   if (query.tag) filter.tags = query.tag;
 
-  if (query.assignee === 'me') filter.assignee = user._id;
-  else if (query.assignee === 'unassigned') filter.assignee = null;
+  if (query.assignee === "me") filter.assignee = user._id;
+  else if (query.assignee === "unassigned") filter.assignee = null;
   else if (query.assignee) filter.assignee = query.assignee;
 
-  if (query.search) filter.title = new RegExp(escapeRegex(query.search), 'i');
+  if (query.search) filter.title = new RegExp(escapeRegex(query.search), "i");
 
   if (query.dueFrom || query.dueTo) {
     filter.dueDate = {};
@@ -100,7 +107,7 @@ async function listTasks(req, res) {
 
   const [tasks, total] = await Promise.all([
     Task.find(filter)
-      .select('-__v -priorityRank')
+      .select("-__v -priorityRank")
       .populate(POPULATE)
       .sort(parseSort(req.query.sort, TASK_SORT_FIELDS))
       .skip(skip)
@@ -123,11 +130,18 @@ async function createTask(req, res) {
   const task = await Task.create({ ...req.body, createdBy: req.user._id });
   await task.populate(POPULATE);
 
-  return sendSuccess(res, { statusCode: 201, message: 'Task created', data: { task } });
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: "Task created",
+    data: { task },
+  });
 }
 
 async function getTask(req, res) {
-  const { task, memberRole } = await getTaskWithAccess(req.params.taskId, req.user);
+  const { task, memberRole } = await getTaskWithAccess(
+    req.params.taskId,
+    req.user,
+  );
 
   // İcazələr populate-dən ƏVVƏL hesablanır (createdBy/assignee hələ id-dir)
   const permissions = {
@@ -140,32 +154,43 @@ async function getTask(req, res) {
 }
 
 async function updateTask(req, res) {
-  const { task, project, memberRole } = await getTaskWithAccess(req.params.taskId, req.user);
+  const { task, project, memberRole } = await getTaskWithAccess(
+    req.params.taskId,
+    req.user,
+  );
 
   if (!canEditTask(task, memberRole, req.user.id)) {
-    throw AppError.forbidden('You can only edit tasks you created or that are assigned to you');
+    throw AppError.forbidden(
+      "You can only edit tasks you created or that are assigned to you",
+    );
   }
   assertProjectActive(project);
-  if ('assignee' in req.body) assertAssigneeIsMember(project, req.body.assignee);
+  if ("assignee" in req.body)
+    assertAssigneeIsMember(project, req.body.assignee);
 
   task.set(req.body);
   await task.save();
   await task.populate(POPULATE);
 
-  return sendSuccess(res, { message: 'Task updated', data: { task } });
+  return sendSuccess(res, { message: "Task updated", data: { task } });
 }
 
 async function deleteTask(req, res) {
-  const { task, memberRole } = await getTaskWithAccess(req.params.taskId, req.user);
+  const { task, memberRole } = await getTaskWithAccess(
+    req.params.taskId,
+    req.user,
+  );
 
   if (!canManage(memberRole) && String(task.createdBy) !== req.user.id) {
-    throw AppError.forbidden('Only the task creator or project managers can delete this task');
+    throw AppError.forbidden(
+      "Only the task creator or project managers can delete this task",
+    );
   }
 
   await Comment.deleteMany({ task: task._id });
   await task.deleteOne();
 
-  return sendSuccess(res, { message: 'Task deleted' });
+  return sendSuccess(res, { message: "Task deleted" });
 }
 
 module.exports = { listTasks, createTask, getTask, updateTask, deleteTask };

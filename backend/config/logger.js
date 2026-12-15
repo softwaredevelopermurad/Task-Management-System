@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * config/logger.js
@@ -11,44 +11,44 @@
  * Production : JSON çıxış (log toplayıcılar üçün: ELK, Loki, Datadog...).
  */
 
-const pino = require('pino');
-const config = require('./env');
+const pino = require("pino");
+const config = require("./env");
 
 function prettyTransport() {
   if (!config.isDevelopment) return undefined;
   try {
-    require.resolve('pino-pretty');
+    require.resolve("pino-pretty");
   } catch {
     return undefined; // devDependencies quraşdırılmayıbsa JSON-a qayıdırıq, çökmürük
   }
   return {
-    target: 'pino-pretty',
+    target: "pino-pretty",
     options: {
       colorize: true,
-      translateTime: 'SYS:HH:MM:ss',
-      ignore: 'pid,hostname,service,env',
+      translateTime: "SYS:HH:MM:ss",
+      ignore: "pid,hostname,service,env",
     },
   };
 }
 
 const logger = pino({
-  level: config.isTest ? 'silent' : config.log.level,
-  base: { service: 'task-api', env: config.env },
+  level: config.isTest ? "silent" : config.log.level,
+  base: { service: "task-api", env: config.env },
   timestamp: pino.stdTimeFunctions.isoTime,
   // Həssas məlumatlar heç vaxt loglara düşməsin
   redact: {
     paths: [
-      'req.headers.authorization',
-      'req.headers.cookie',
+      "req.headers.authorization",
+      "req.headers.cookie",
       'res.headers["set-cookie"]',
-      'password',
-      '*.password',
-      '*.currentPassword',
-      '*.newPassword',
-      '*.refreshToken',
-      '*.accessToken',
+      "password",
+      "*.password",
+      "*.currentPassword",
+      "*.newPassword",
+      "*.refreshToken",
+      "*.accessToken",
     ],
-    censor: '[REDACTED]',
+    censor: "[REDACTED]",
   },
   transport: prettyTransport(),
 });

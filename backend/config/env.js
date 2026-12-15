@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * config/env.js
@@ -10,14 +10,16 @@
  * ("fail fast") — production-da gizli xətalar olmasın deyə.
  */
 
-const path = require('node:path');
-const dotenv = require('dotenv');
-const Joi = require('joi');
+const path = require("node:path");
+const dotenv = require("dotenv");
+const Joi = require("joi");
 
-dotenv.config({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+dotenv.config({ path: path.resolve(__dirname, "..", ".env"), quiet: true });
 
 const envSchema = Joi.object({
-  NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
+  NODE_ENV: Joi.string()
+    .valid("development", "production", "test")
+    .default("development"),
   PORT: Joi.number().port().default(5000),
 
   // 127.0.0.1 istifadə edin, "localhost" yox: Node 17+ bəzən ::1 (IPv6) seçir
@@ -25,20 +27,23 @@ const envSchema = Joi.object({
   MONGO_URI: Joi.string()
     .pattern(/^mongodb(\+srv)?:\/\//)
     .required()
-    .messages({ 'string.pattern.base': 'MONGO_URI must start with mongodb:// or mongodb+srv://' }),
+    .messages({
+      "string.pattern.base":
+        "MONGO_URI must start with mongodb:// or mongodb+srv://",
+    }),
 
   JWT_ACCESS_SECRET: Joi.string().min(32).required(),
-  JWT_ACCESS_EXPIRES_IN: Joi.string().default('15m'),
+  JWT_ACCESS_EXPIRES_IN: Joi.string().default("15m"),
   REFRESH_TOKEN_EXPIRES_DAYS: Joi.number().integer().min(1).max(90).default(7),
   BCRYPT_SALT_ROUNDS: Joi.number().integer().min(10).max(14).default(12),
 
-  CORS_ORIGINS: Joi.string().default('http://localhost:5173'),
-  COOKIE_SAME_SITE: Joi.string().valid('strict', 'lax', 'none').default('lax'),
+  CORS_ORIGINS: Joi.string().default("http://localhost:5173"),
+  COOKIE_SAME_SITE: Joi.string().valid("strict", "lax", "none").default("lax"),
   TRUST_PROXY: Joi.number().integer().min(0).default(0),
 
   LOG_LEVEL: Joi.string()
-    .valid('fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent')
-    .default('info'),
+    .valid("fatal", "error", "warn", "info", "debug", "trace", "silent")
+    .default("info"),
 
   RATE_LIMIT_WINDOW_MINUTES: Joi.number().integer().min(1).default(15),
   RATE_LIMIT_MAX: Joi.number().integer().min(1).default(300),
@@ -51,18 +56,20 @@ const { value: env, error } = envSchema.validate(process.env, {
 });
 
 if (error) {
-  const details = error.details.map((d) => `  - ${d.message}`).join('\n');
-  throw new Error(`Invalid environment configuration:\n${details}\nCheck your .env file (see .env.example).`);
+  const details = error.details.map((d) => `  - ${d.message}`).join("\n");
+  throw new Error(
+    `Invalid environment configuration:\n${details}\nCheck your .env file (see .env.example).`,
+  );
 }
 
-const isProduction = env.NODE_ENV === 'production';
+const isProduction = env.NODE_ENV === "production";
 const sameSite = env.COOKIE_SAME_SITE;
 
 const config = {
   env: env.NODE_ENV,
   isProduction,
-  isDevelopment: env.NODE_ENV === 'development',
-  isTest: env.NODE_ENV === 'test',
+  isDevelopment: env.NODE_ENV === "development",
+  isTest: env.NODE_ENV === "test",
   port: env.PORT,
 
   mongo: {
@@ -72,12 +79,12 @@ const config = {
   jwt: {
     accessSecret: env.JWT_ACCESS_SECRET,
     accessExpiresIn: env.JWT_ACCESS_EXPIRES_IN,
-    issuer: 'task-management-api',
-    audience: 'task-management-client',
+    issuer: "task-management-api",
+    audience: "task-management-client",
   },
 
   refreshToken: {
-    cookieName: 'refreshToken',
+    cookieName: "refreshToken",
     expiresDays: env.REFRESH_TOKEN_EXPIRES_DAYS,
     maxActiveSessions: 10,
   },
@@ -85,7 +92,7 @@ const config = {
   bcryptSaltRounds: env.BCRYPT_SALT_ROUNDS,
 
   cors: {
-    origins: env.CORS_ORIGINS.split(',')
+    origins: env.CORS_ORIGINS.split(",")
       .map((o) => o.trim())
       .filter(Boolean),
   },
@@ -93,7 +100,7 @@ const config = {
   cookie: {
     sameSite,
     // sameSite=none brauzerlərdə yalnız secure cookie ilə işləyir
-    secure: isProduction || sameSite === 'none',
+    secure: isProduction || sameSite === "none",
   },
 
   trustProxy: env.TRUST_PROXY,
