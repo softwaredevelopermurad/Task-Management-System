@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * scripts/createAdmin.js
@@ -9,22 +9,22 @@
  *   npm run create-admin -- --email admin@example.com --password Admin12345 --name "Admin"
  */
 
-const { parseArgs } = require('node:util');
-const mongoose = require('mongoose');
-const config = require('../config/env');
-const User = require('../models/User');
+const { parseArgs } = require("node:util");
+const mongoose = require("mongoose");
+const config = require("../config/env");
+const User = require("../models/User");
 
 async function main() {
   const { values } = parseArgs({
     options: {
-      email: { type: 'string' },
-      password: { type: 'string' },
-      name: { type: 'string', default: 'Admin' },
+      email: { type: "string" },
+      password: { type: "string" },
+      name: { type: "string", default: "Admin" },
     },
   });
 
   const email = values.email?.trim().toLowerCase();
-  if (!email) throw new Error('--email is required');
+  if (!email) throw new Error("--email is required");
 
   await mongoose.connect(config.mongo.uri, { serverSelectionTimeoutMS: 5000 });
 
@@ -38,10 +38,15 @@ async function main() {
   }
 
   if (!values.password || values.password.length < 8) {
-    throw new Error('--password is required for a new user (min 8 characters)');
+    throw new Error("--password is required for a new user (min 8 characters)");
   }
 
-  await User.create({ name: values.name, email, password: values.password, role: User.ROLES.ADMIN });
+  await User.create({
+    name: values.name,
+    email,
+    password: values.password,
+    role: User.ROLES.ADMIN,
+  });
   console.log(`✔ Admin user created: ${email}`);
 }
 

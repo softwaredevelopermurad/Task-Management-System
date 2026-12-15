@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * utils/projectAccess.js
@@ -10,10 +10,10 @@
  * mövcud olub-olmadığı belə xaricə sızmasın.
  */
 
-const Project = require('../models/Project');
-const Task = require('../models/Task');
-const { ROLES } = require('../models/User');
-const AppError = require('./AppError');
+const Project = require("../models/Project");
+const Task = require("../models/Task");
+const { ROLES } = require("../models/User");
+const AppError = require("./AppError");
 
 const { PROJECT_ROLES, PROJECT_STATUS } = Project;
 
@@ -31,48 +31,55 @@ function isAdmin(user) {
  */
 async function getProjectWithAccess(projectId, user, { roles } = {}) {
   const project = await Project.findById(projectId);
-  if (!project) throw AppError.notFound('Project not found');
+  if (!project) throw AppError.notFound("Project not found");
 
   const memberRole = project.getMemberRole(user.id);
   const admin = isAdmin(user);
 
-  if (!memberRole && !admin) throw AppError.notFound('Project not found');
+  if (!memberRole && !admin) throw AppError.notFound("Project not found");
 
   if (roles && !admin && !roles.includes(memberRole)) {
     throw AppError.forbidden();
   }
 
-  return { project, memberRole: memberRole ?? 'admin' };
+  return { project, memberRole: memberRole ?? "admin" };
 }
 
 async function getTaskWithAccess(taskId, user) {
   const task = await Task.findById(taskId);
-  if (!task) throw AppError.notFound('Task not found');
+  if (!task) throw AppError.notFound("Task not found");
 
   try {
-    const { project, memberRole } = await getProjectWithAccess(task.project, user);
+    const { project, memberRole } = await getProjectWithAccess(
+      task.project,
+      user,
+    );
     return { task, project, memberRole };
   } catch (err) {
-    if (err instanceof AppError && err.statusCode === 404) throw AppError.notFound('Task not found');
+    if (err instanceof AppError && err.statusCode === 404)
+      throw AppError.notFound("Task not found");
     throw err;
   }
 }
 
 function canManage(memberRole) {
-  return memberRole === 'admin' || MANAGE_ROLES.includes(memberRole);
+  return memberRole === "admin" || MANAGE_ROLES.includes(memberRole);
 }
 
 function assertProjectActive(project) {
   if (project.status === PROJECT_STATUS.ARCHIVED) {
-    throw AppError.badRequest('Project is archived. Unarchive it to make changes.', {
-      code: 'PROJECT_ARCHIVED',
-    });
+    throw AppError.badRequest(
+      "Project is archived. Unarchive it to make changes.",
+      {
+        code: "PROJECT_ARCHIVED",
+      },
+    );
   }
 }
 
 /** İstifadəçinin üzv olduğu layihələrin id-ləri */
 async function getUserProjectIds(userId) {
-  return Project.distinct('_id', { 'members.user': userId });
+  return Project.distinct("_id", { "members.user": userId });
 }
 
 module.exports = {

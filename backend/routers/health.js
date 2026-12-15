@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * routers/health.js
@@ -10,26 +10,26 @@
  * "ilişmiş" instansiyanı avtomatik yenidən başladır.
  */
 
-const express = require('express');
-const { isDBConnected } = require('../config/database');
+const express = require("express");
+const { isDBConnected } = require("../config/database");
 
 const router = express.Router();
 
-router.get('/', (_req, res) => {
+router.get("/", (_req, res) => {
   res.json({
     success: true,
-    status: 'ok',
+    status: "ok",
     uptime: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
   });
 });
 
-router.get('/ready', (_req, res) => {
+router.get("/ready", (_req, res) => {
   const dbReady = isDBConnected();
   res.status(dbReady ? 200 : 503).json({
     success: dbReady,
-    status: dbReady ? 'ready' : 'not_ready',
-    checks: { database: dbReady ? 'up' : 'down' },
+    status: dbReady ? "ready" : "not_ready",
+    checks: { database: dbReady ? "up" : "down" },
   });
 });
 

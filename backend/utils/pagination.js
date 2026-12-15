@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * utils/pagination.js
@@ -33,23 +33,23 @@ function parseSort(sortString, fieldMap, defaultSort = { createdAt: -1 }) {
   const sort = {};
 
   if (sortString) {
-    for (const raw of sortString.split(',')) {
+    for (const raw of sortString.split(",")) {
       const token = raw.trim();
       if (!token) continue;
-      const direction = token.startsWith('-') ? -1 : 1;
-      const field = fieldMap[token.replace(/^[-+]/, '')];
+      const direction = token.startsWith("-") ? -1 : 1;
+      const field = fieldMap[token.replace(/^[-+]/, "")];
       if (field && !(field in sort)) sort[field] = direction;
     }
   }
 
   const result = Object.keys(sort).length ? sort : { ...defaultSort };
-  if (!('_id' in result)) result._id = 1;
+  if (!("_id" in result)) result._id = 1;
   return result;
 }
 
 /** İstifadəçi mətnini regex-də təhlükəsiz istifadə etmək üçün (ReDoS / injection qarşısı) */
 function escapeRegex(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 module.exports = { getPagination, buildPaginationMeta, parseSort, escapeRegex };

@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * models/User.js
@@ -7,36 +7,36 @@
  * bcryptjs-in async versiyası event loop-u bloklamır (server donmur).
  */
 
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-const config = require('../config/env');
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const config = require("../config/env");
 
 const ROLES = Object.freeze({
-  USER: 'user',
-  ADMIN: 'admin',
+  USER: "user",
+  ADMIN: "admin",
 });
 
 const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Name is required'],
+      required: [true, "Name is required"],
       trim: true,
       minlength: 2,
       maxlength: 50,
     },
     email: {
       type: String,
-      required: [true, 'Email is required'],
+      required: [true, "Email is required"],
       unique: true,
       lowercase: true,
       trim: true,
       maxlength: 254,
-      match: [/^\S+@\S+\.\S+$/, 'Email is invalid'],
+      match: [/^\S+@\S+\.\S+$/, "Email is invalid"],
     },
     password: {
       type: String,
-      required: [true, 'Password is required'],
+      required: [true, "Password is required"],
       minlength: 8,
       select: false, // sorğularda default olaraq GƏLMİR
     },
@@ -62,12 +62,12 @@ const userSchema = new mongoose.Schema(
         return ret;
       },
     },
-  }
+  },
 );
 
 // Şifrə dəyişibsə hash-lə (Mongoose 9: pre hook-larda next() yoxdur, async istifadə olunur)
-userSchema.pre('save', async function hashPassword() {
-  if (!this.isModified('password')) return;
+userSchema.pre("save", async function hashPassword() {
+  if (!this.isModified("password")) return;
 
   this.password = await bcrypt.hash(this.password, config.bcryptSaltRounds);
 
@@ -82,12 +82,14 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
 };
 
 /** JWT-nin "iat" (saniyə) vaxtından sonra şifrə dəyişibsə true */
-userSchema.methods.changedPasswordAfter = function changedPasswordAfter(jwtIatSeconds) {
+userSchema.methods.changedPasswordAfter = function changedPasswordAfter(
+  jwtIatSeconds,
+) {
   if (!this.passwordChangedAt) return false;
   return Math.floor(this.passwordChangedAt.getTime() / 1000) > jwtIatSeconds;
 };
 
-const User = mongoose.model('User', userSchema);
+const User = mongoose.model("User", userSchema);
 
 module.exports = User;
 module.exports.ROLES = ROLES;

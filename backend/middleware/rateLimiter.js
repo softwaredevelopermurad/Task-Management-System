@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * middleware/rateLimiter.js
@@ -10,16 +10,20 @@
  * Bir neçə instansiya (PM2 cluster, Kubernetes) olarsa → rate-limit-redis.
  */
 
-const { rateLimit } = require('express-rate-limit');
-const config = require('../config/env');
-const AppError = require('../utils/AppError');
+const { rateLimit } = require("express-rate-limit");
+const config = require("../config/env");
+const AppError = require("../utils/AppError");
 
 function limitHandler(_req, _res, next) {
-  next(new AppError('Too many requests. Please try again later.', 429, { code: 'RATE_LIMITED' }));
+  next(
+    new AppError("Too many requests. Please try again later.", 429, {
+      code: "RATE_LIMITED",
+    }),
+  );
 }
 
 const common = {
-  standardHeaders: 'draft-8',
+  standardHeaders: "draft-8",
   legacyHeaders: false,
   handler: limitHandler,
   skip: () => config.isTest,
@@ -38,7 +42,7 @@ const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: config.rateLimit.authMax,
   skipSuccessfulRequests: true,
-  identifier: 'auth',
+  identifier: "auth",
 });
 
 module.exports = { apiLimiter, authLimiter };

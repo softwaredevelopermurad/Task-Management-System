@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * models/Task.js
@@ -7,20 +7,20 @@
  * qurulub — böyük datada belə sorğular sürətli qalır.
  */
 
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const TASK_STATUS = Object.freeze({
-  TODO: 'todo',
-  IN_PROGRESS: 'in_progress',
-  REVIEW: 'review',
-  DONE: 'done',
+  TODO: "todo",
+  IN_PROGRESS: "in_progress",
+  REVIEW: "review",
+  DONE: "done",
 });
 
 const TASK_PRIORITY = Object.freeze({
-  LOW: 'low',
-  MEDIUM: 'medium',
-  HIGH: 'high',
-  URGENT: 'urgent',
+  LOW: "low",
+  MEDIUM: "medium",
+  HIGH: "high",
+  URGENT: "urgent",
 });
 
 // Prioritetə görə düzgün sıralama üçün (əlifba sırası: high < low < medium — səhv olardı)
@@ -30,7 +30,7 @@ const taskSchema = new mongoose.Schema(
   {
     title: {
       type: String,
-      required: [true, 'Task title is required'],
+      required: [true, "Task title is required"],
       trim: true,
       minlength: 1,
       maxlength: 200,
@@ -39,12 +39,12 @@ const taskSchema = new mongoose.Schema(
       type: String,
       trim: true,
       maxlength: 5000,
-      default: '',
+      default: "",
     },
     project: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Project',
-      required: [true, 'Project is required'],
+      ref: "Project",
+      required: [true, "Project is required"],
     },
     status: {
       type: String,
@@ -63,12 +63,12 @@ const taskSchema = new mongoose.Schema(
     },
     assignee: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       default: null,
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
     },
     dueDate: {
@@ -79,7 +79,7 @@ const taskSchema = new mongoose.Schema(
       type: [{ type: String, trim: true, lowercase: true, maxlength: 30 }],
       validate: {
         validator: (tags) => tags.length <= 10,
-        message: 'A task can have at most 10 tags',
+        message: "A task can have at most 10 tags",
       },
     },
     completedAt: {
@@ -96,23 +96,24 @@ const taskSchema = new mongoose.Schema(
         return ret;
       },
     },
-  }
+  },
 );
 
 taskSchema.index({ project: 1, status: 1, updatedAt: -1 });
 taskSchema.index({ assignee: 1, status: 1, dueDate: 1 });
 taskSchema.index({ project: 1, dueDate: 1 });
 
-taskSchema.pre('validate', function setPriorityRank() {
+taskSchema.pre("validate", function setPriorityRank() {
   this.priorityRank = PRIORITY_RANK[this.priority] ?? PRIORITY_RANK.medium;
 });
 
-taskSchema.pre('save', function syncCompletedAt() {
-  if (!this.isModified('status')) return;
-  this.completedAt = this.status === TASK_STATUS.DONE ? this.completedAt ?? new Date() : null;
+taskSchema.pre("save", function syncCompletedAt() {
+  if (!this.isModified("status")) return;
+  this.completedAt =
+    this.status === TASK_STATUS.DONE ? (this.completedAt ?? new Date()) : null;
 });
 
-const Task = mongoose.model('Task', taskSchema);
+const Task = mongoose.model("Task", taskSchema);
 
 module.exports = Task;
 module.exports.TASK_STATUS = TASK_STATUS;

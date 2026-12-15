@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * models/RefreshToken.js
@@ -12,13 +12,13 @@
  *  - TTL index: vaxtı keçmiş token-ləri MongoDB özü avtomatik silir.
  */
 
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const refreshTokenSchema = new mongoose.Schema(
   {
     user: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
       index: true,
     },
@@ -42,9 +42,9 @@ const refreshTokenSchema = new mongoose.Schema(
     createdByIp: String,
     userAgent: String,
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-module.exports = mongoose.model('RefreshToken', refreshTokenSchema);
+module.exports = mongoose.model("RefreshToken", refreshTokenSchema);

@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * models/Project.js
@@ -11,24 +11,24 @@
  *   member  — tapşırıq yaradır, öz tapşırıqlarını redaktə edir, şərh yazır
  */
 
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const PROJECT_ROLES = Object.freeze({
-  OWNER: 'owner',
-  MANAGER: 'manager',
-  MEMBER: 'member',
+  OWNER: "owner",
+  MANAGER: "manager",
+  MEMBER: "member",
 });
 
 const PROJECT_STATUS = Object.freeze({
-  ACTIVE: 'active',
-  ARCHIVED: 'archived',
+  ACTIVE: "active",
+  ARCHIVED: "archived",
 });
 
 const MAX_MEMBERS = 100;
 
 const memberSchema = new mongoose.Schema(
   {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     role: {
       type: String,
       enum: Object.values(PROJECT_ROLES),
@@ -36,14 +36,14 @@ const memberSchema = new mongoose.Schema(
     },
     joinedAt: { type: Date, default: Date.now },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const projectSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Project name is required'],
+      required: [true, "Project name is required"],
       trim: true,
       minlength: 2,
       maxlength: 100,
@@ -52,11 +52,11 @@ const projectSchema = new mongoose.Schema(
       type: String,
       trim: true,
       maxlength: 2000,
-      default: '',
+      default: "",
     },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
       index: true,
     },
@@ -81,20 +81,22 @@ const projectSchema = new mongoose.Schema(
         return ret;
       },
     },
-  }
+  },
 );
 
 // "Mənim layihələrim" sorğusu üçün əsas index
-projectSchema.index({ 'members.user': 1, status: 1, updatedAt: -1 });
+projectSchema.index({ "members.user": 1, status: 1, updatedAt: -1 });
 
 /** İstifadəçinin bu layihədəki rolunu qaytarır (üzv deyilsə null) */
 projectSchema.methods.getMemberRole = function getMemberRole(userId) {
   const target = String(userId);
-  const member = this.members.find((m) => String(m.user?._id ?? m.user) === target);
+  const member = this.members.find(
+    (m) => String(m.user?._id ?? m.user) === target,
+  );
   return member ? member.role : null;
 };
 
-const Project = mongoose.model('Project', projectSchema);
+const Project = mongoose.model("Project", projectSchema);
 
 module.exports = Project;
 module.exports.PROJECT_ROLES = PROJECT_ROLES;

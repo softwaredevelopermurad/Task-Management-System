@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * controllers/user.js
@@ -14,46 +14,54 @@
  * onların yaratdığı tapşırıq və şərhlər itməsin.
  */
 
-const User = require('../models/User');
-const AppError = require('../utils/AppError');
-const { sendSuccess } = require('../utils/apiResponse');
-const { createSession, revokeAllSessions } = require('../utils/session');
-const { getPagination, buildPaginationMeta, parseSort, escapeRegex } = require('../utils/pagination');
+const User = require("../models/User");
+const AppError = require("../utils/AppError");
+const { sendSuccess } = require("../utils/apiResponse");
+const { createSession, revokeAllSessions } = require("../utils/session");
+const {
+  getPagination,
+  buildPaginationMeta,
+  parseSort,
+  escapeRegex,
+} = require("../utils/pagination");
 
 const USER_SORT_FIELDS = {
-  name: 'name',
-  email: 'email',
-  createdAt: 'createdAt',
-  lastLoginAt: 'lastLoginAt',
+  name: "name",
+  email: "email",
+  createdAt: "createdAt",
+  lastLoginAt: "lastLoginAt",
 };
 
-const PUBLIC_FIELDS = 'name email role isActive lastLoginAt createdAt updatedAt';
+const PUBLIC_FIELDS =
+  "name email role isActive lastLoginAt createdAt updatedAt";
 
 async function getMe(req, res) {
   const user = await User.findById(req.user.id);
-  if (!user) throw AppError.notFound('User not found');
+  if (!user) throw AppError.notFound("User not found");
   return sendSuccess(res, { data: { user } });
 }
 
 async function updateMe(req, res) {
   const user = await User.findById(req.user.id);
-  if (!user) throw AppError.notFound('User not found');
+  if (!user) throw AppError.notFound("User not found");
 
   user.set(req.body);
   await user.save();
 
-  return sendSuccess(res, { message: 'Profile updated', data: { user } });
+  return sendSuccess(res, { message: "Profile updated", data: { user } });
 }
 
 async function changePassword(req, res) {
   const { currentPassword, newPassword } = req.body;
 
-  const user = await User.findById(req.user.id).select('+password');
-  if (!user) throw AppError.notFound('User not found');
+  const user = await User.findById(req.user.id).select("+password");
+  if (!user) throw AppError.notFound("User not found");
 
   // 401 yox, 400: frontend bunu "sessiya bitib" kimi başa düşüb istifadəçini çıxarmasın
   if (!(await user.comparePassword(currentPassword))) {
-    throw AppError.badRequest('Current password is incorrect', { code: 'WRONG_PASSWORD' });
+    throw AppError.badRequest("Current password is incorrect", {
+      code: "WRONG_PASSWORD",
+    });
   }
 
   user.password = newPassword;
@@ -63,7 +71,10 @@ async function changePassword(req, res) {
   await revokeAllSessions(user._id);
   const { accessToken } = await createSession(user, req, res);
 
-  return sendSuccess(res, { message: 'Password changed successfully', data: { accessToken } });
+  return sendSuccess(res, {
+    message: "Password changed successfully",
+    data: { accessToken },
+  });
 }
 
 async function listUsers(req, res) {
@@ -74,7 +85,7 @@ async function listUsers(req, res) {
   if (role) filter.role = role;
   if (isActive !== undefined) filter.isActive = isActive;
   if (search) {
-    const regex = new RegExp(escapeRegex(search), 'i');
+    const regex = new RegExp(escapeRegex(search), "i");
     filter.$or = [{ name: regex }, { email: regex }];
   }
 
@@ -95,8 +106,10 @@ async function listUsers(req, res) {
 }
 
 async function getUser(req, res) {
-  const user = await User.findById(req.params.userId).select(PUBLIC_FIELDS).lean();
-  if (!user) throw AppError.notFound('User not found');
+  const user = await User.findById(req.params.userId)
+    .select(PUBLIC_FIELDS)
+    .lean();
+  if (!user) throw AppError.notFound("User not found");
   return sendSuccess(res, { data: { user } });
 }
 
@@ -104,11 +117,13 @@ async function updateUser(req, res) {
   const { userId } = req.params;
 
   if (userId === req.user.id) {
-    throw AppError.badRequest('You cannot change your own role or status', { code: 'SELF_UPDATE' });
+    throw AppError.badRequest("You cannot change your own role or status", {
+      code: "SELF_UPDATE",
+    });
   }
 
   const user = await User.findById(userId);
-  if (!user) throw AppError.notFound('User not found');
+  if (!user) throw AppError.notFound("User not found");
 
   user.set(req.body);
   await user.save();
@@ -116,7 +131,14 @@ async function updateUser(req, res) {
   // Deaktiv edilən istifadəçi dərhal bütün cihazlardan çıxarılır
   if (req.body.isActive === false) await revokeAllSessions(user._id);
 
-  return sendSuccess(res, { message: 'User updated', data: { user } });
+  return sendSuccess(res, { message: "User updated", data: { user } });
 }
 
-module.exports = { getMe, updateMe, changePassword, listUsers, getUser, updateUser };
+module.exports = {
+  getMe,
+  updateMe,
+  changePassword,
+  listUsers,
+  getUser,
+  updateUser,
+};

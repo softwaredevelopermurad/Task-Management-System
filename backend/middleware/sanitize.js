@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * middleware/sanitize.js
@@ -13,11 +13,11 @@
  * Express 5-in default "simple" query parser-i onsuz da iç-içə obyekt yaratmır.
  */
 
-const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_DEPTH = 10;
 
 function clean(value, depth = 0) {
-  if (depth > MAX_DEPTH || value === null || typeof value !== 'object') return;
+  if (depth > MAX_DEPTH || value === null || typeof value !== "object") return;
 
   if (Array.isArray(value)) {
     for (const item of value) clean(item, depth + 1);
@@ -25,7 +25,7 @@ function clean(value, depth = 0) {
   }
 
   for (const key of Object.keys(value)) {
-    if (key.startsWith('$') || key.includes('.') || FORBIDDEN_KEYS.has(key)) {
+    if (key.startsWith("$") || key.includes(".") || FORBIDDEN_KEYS.has(key)) {
       delete value[key];
     } else {
       clean(value[key], depth + 1);
@@ -34,7 +34,7 @@ function clean(value, depth = 0) {
 }
 
 function sanitize(req, _res, next) {
-  if (req.body && typeof req.body === 'object') clean(req.body);
+  if (req.body && typeof req.body === "object") clean(req.body);
   next();
 }
 

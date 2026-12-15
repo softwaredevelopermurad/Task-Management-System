@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * utils/token.js
@@ -8,11 +8,11 @@
  *                 (JavaScript oxuya bilmir → XSS ilə oğurlanmır).
  */
 
-const crypto = require('node:crypto');
-const jwt = require('jsonwebtoken');
-const config = require('../config/env');
+const crypto = require("node:crypto");
+const jwt = require("jsonwebtoken");
+const config = require("../config/env");
 
-const ALGORITHM = 'HS256';
+const ALGORITHM = "HS256";
 
 function signAccessToken(user) {
   return jwt.sign({ role: user.role }, config.jwt.accessSecret, {
@@ -34,11 +34,11 @@ function verifyAccessToken(token) {
 }
 
 function generateRefreshToken() {
-  return crypto.randomBytes(48).toString('hex');
+  return crypto.randomBytes(48).toString("hex");
 }
 
 function hashToken(token) {
-  return crypto.createHash('sha256').update(token).digest('hex');
+  return crypto.createHash("sha256").update(token).digest("hex");
 }
 
 module.exports = {

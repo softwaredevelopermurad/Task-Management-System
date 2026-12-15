@@ -1,6 +1,6 @@
-'use strict';
+"use strict";
 
-const { Joi, objectId, pagination } = require('./common');
+const { Joi, objectId, pagination } = require("./common");
 
 const content = Joi.string().trim().min(1).max(2000);
 

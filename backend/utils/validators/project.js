@@ -1,7 +1,7 @@
-'use strict';
+"use strict";
 
-const { Joi, objectId, pagination, searchText } = require('./common');
-const { PROJECT_ROLES, PROJECT_STATUS } = require('../../models/Project');
+const { Joi, objectId, pagination, searchText } = require("./common");
+const { PROJECT_ROLES, PROJECT_STATUS } = require("../../models/Project");
 
 const projectIdParam = {
   params: Joi.object({ projectId: objectId.required() }),
@@ -15,7 +15,10 @@ const memberParams = {
 };
 
 // "owner" rolu yalnız layihə yaradılanda verilir, sonradan təyin edilmir
-const assignableRole = Joi.string().valid(PROJECT_ROLES.MANAGER, PROJECT_ROLES.MEMBER);
+const assignableRole = Joi.string().valid(
+  PROJECT_ROLES.MANAGER,
+  PROJECT_ROLES.MEMBER,
+);
 
 const listProjects = {
   query: Joi.object({
@@ -29,7 +32,7 @@ const listProjects = {
 const createProject = {
   body: Joi.object({
     name: Joi.string().trim().min(2).max(100).required(),
-    description: Joi.string().trim().max(2000).allow(''),
+    description: Joi.string().trim().max(2000).allow(""),
   }),
 };
 
@@ -37,7 +40,7 @@ const updateProject = {
   params: projectIdParam.params,
   body: Joi.object({
     name: Joi.string().trim().min(2).max(100),
-    description: Joi.string().trim().max(2000).allow(''),
+    description: Joi.string().trim().max(2000).allow(""),
     status: Joi.string().valid(...Object.values(PROJECT_STATUS)),
   }).min(1),
 };

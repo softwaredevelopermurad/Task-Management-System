@@ -1,7 +1,7 @@
-'use strict';
+"use strict";
 
-const { Joi, objectId, pagination, searchText, password } = require('./common');
-const { ROLES } = require('../../models/User');
+const { Joi, objectId, pagination, searchText, password } = require("./common");
+const { ROLES } = require("../../models/User");
 
 const updateMe = {
   body: Joi.object({
@@ -14,8 +14,11 @@ const changePassword = {
     currentPassword: Joi.string().max(72).required(),
     newPassword: password
       .required()
-      .invalid(Joi.ref('currentPassword'))
-      .messages({ 'any.invalid': 'New password must be different from the current password' }),
+      .invalid(Joi.ref("currentPassword"))
+      .messages({
+        "any.invalid":
+          "New password must be different from the current password",
+      }),
   }),
 };
 
@@ -41,4 +44,10 @@ const adminUpdateUser = {
   }).min(1),
 };
 
-module.exports = { updateMe, changePassword, userIdParam, listUsers, adminUpdateUser };
+module.exports = {
+  updateMe,
+  changePassword,
+  userIdParam,
+  listUsers,
+  adminUpdateUser,
+};

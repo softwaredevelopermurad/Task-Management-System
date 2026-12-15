@@ -1,6 +1,6 @@
-'use strict';
+"use strict";
 
-const { Joi, password } = require('./common');
+const { Joi, password } = require("./common");
 
 const register = {
   body: Joi.object({

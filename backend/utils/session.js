@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * utils/session.js
@@ -7,11 +7,11 @@
  * ləğv etmək, cookie yazmaq/silmək.
  */
 
-const config = require('../config/env');
-const logger = require('../config/logger');
-const RefreshToken = require('../models/RefreshToken');
-const AppError = require('./AppError');
-const { signAccessToken, generateRefreshToken, hashToken } = require('./token');
+const config = require("../config/env");
+const logger = require("../config/logger");
+const RefreshToken = require("../models/RefreshToken");
+const AppError = require("./AppError");
+const { signAccessToken, generateRefreshToken, hashToken } = require("./token");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -19,7 +19,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // bunu oğurluq saymırıq — sadəcə 401 qaytarırıq, bütün sessiyaları silmirik.
 const REUSE_GRACE_MS = 30 * 1000;
 
-const COOKIE_PATH = '/api/v1/auth';
+const COOKIE_PATH = "/api/v1/auth";
 
 function cookieOptions() {
   return {
@@ -42,7 +42,11 @@ function clearRefreshCookie(res) {
 }
 
 function getRefreshTokenFromRequest(req) {
-  return req.cookies?.[config.refreshToken.cookieName] ?? req.body?.refreshToken ?? null;
+  return (
+    req.cookies?.[config.refreshToken.cookieName] ??
+    req.body?.refreshToken ??
+    null
+  );
 }
 
 function newExpiryDate() {
@@ -52,7 +56,7 @@ function newExpiryDate() {
 function clientInfo(req) {
   return {
     createdByIp: req.ip,
-    userAgent: (req.get('user-agent') ?? '').slice(0, 300),
+    userAgent: (req.get("user-agent") ?? "").slice(0, 300),
   };
 }
 
@@ -61,7 +65,7 @@ async function pruneOldSessions(userId) {
   const extra = await RefreshToken.find({ user: userId, revokedAt: null })
     .sort({ createdAt: -1 })
     .skip(config.refreshToken.maxActiveSessions)
-    .select('_id')
+    .select("_id")
     .lean();
 
   if (extra.length) {
@@ -93,7 +97,9 @@ async function createSession(user, req, res) {
  */
 async function rotateRefreshToken(rawToken, req, res) {
   if (!rawToken) {
-    throw AppError.unauthorized('Refresh token is missing', { code: 'REFRESH_TOKEN_MISSING' });
+    throw AppError.unauthorized("Refresh token is missing", {
+      code: "REFRESH_TOKEN_MISSING",
+    });
   }
 
   const tokenHash = hashToken(rawToken);
@@ -103,22 +109,29 @@ async function rotateRefreshToken(rawToken, req, res) {
 
   const current = await RefreshToken.findOneAndUpdate(
     { tokenHash, revokedAt: null, expiresAt: { $gt: now } },
-    { $set: { revokedAt: now, replacedByHash: newHash } }
+    { $set: { revokedAt: now, replacedByHash: newHash } },
   ).lean();
 
   if (!current) {
     const existing = await RefreshToken.findOne({ tokenHash }).lean();
     const recentlyRotated =
-      existing?.revokedAt && existing.replacedByHash && now - existing.revokedAt < REUSE_GRACE_MS;
+      existing?.revokedAt &&
+      existing.replacedByHash &&
+      now - existing.revokedAt < REUSE_GRACE_MS;
 
     if (existing?.revokedAt && !recentlyRotated) {
       // Köhnə (artıq istifadə olunmuş) token yenidən gəldi → ehtimal ki, oğurlanıb
       await revokeAllSessions(existing.user);
-      logger.warn({ userId: String(existing.user) }, 'Refresh token reuse detected — all sessions revoked');
+      logger.warn(
+        { userId: String(existing.user) },
+        "Refresh token reuse detected — all sessions revoked",
+      );
     }
 
     if (!recentlyRotated) clearRefreshCookie(res);
-    throw AppError.unauthorized('Invalid or expired refresh token', { code: 'INVALID_REFRESH_TOKEN' });
+    throw AppError.unauthorized("Invalid or expired refresh token", {
+      code: "INVALID_REFRESH_TOKEN",
+    });
   }
 
   return {
@@ -140,12 +153,15 @@ async function revokeSession(rawToken) {
   if (!rawToken) return;
   await RefreshToken.updateOne(
     { tokenHash: hashToken(rawToken), revokedAt: null },
-    { $set: { revokedAt: new Date() } }
+    { $set: { revokedAt: new Date() } },
   );
 }
 
 async function revokeAllSessions(userId) {
-  await RefreshToken.updateMany({ user: userId, revokedAt: null }, { $set: { revokedAt: new Date() } });
+  await RefreshToken.updateMany(
+    { user: userId, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+  );
 }
 
 module.exports = {

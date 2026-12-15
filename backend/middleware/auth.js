@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * middleware/auth.js
@@ -10,45 +10,57 @@
  * POST /api/v1/auth/refresh çağırıb sorğunu təkrarlayın.
  */
 
-const User = require('../models/User');
-const AppError = require('../utils/AppError');
-const { verifyAccessToken } = require('../utils/token');
+const User = require("../models/User");
+const AppError = require("../utils/AppError");
+const { verifyAccessToken } = require("../utils/token");
 
 function extractBearerToken(req) {
-  const header = req.get('authorization');
+  const header = req.get("authorization");
   if (!header) return null;
-  const [scheme, token] = header.split(' ');
-  return scheme?.toLowerCase() === 'bearer' && token ? token.trim() : null;
+  const [scheme, token] = header.split(" ");
+  return scheme?.toLowerCase() === "bearer" && token ? token.trim() : null;
 }
 
 // Express 5: async middleware-dəki xətalar avtomatik errorHandler-ə ötürülür
 async function protect(req, _res, next) {
   const token = extractBearerToken(req);
-  if (!token) throw AppError.unauthorized('Authentication required', { code: 'NO_TOKEN' });
+  if (!token)
+    throw AppError.unauthorized("Authentication required", {
+      code: "NO_TOKEN",
+    });
 
   let payload;
   try {
     payload = verifyAccessToken(token);
   } catch (err) {
-    if (err.name === 'TokenExpiredError') {
-      throw AppError.unauthorized('Access token expired', { code: 'TOKEN_EXPIRED' });
+    if (err.name === "TokenExpiredError") {
+      throw AppError.unauthorized("Access token expired", {
+        code: "TOKEN_EXPIRED",
+      });
     }
-    throw AppError.unauthorized('Invalid access token', { code: 'INVALID_TOKEN' });
+    throw AppError.unauthorized("Invalid access token", {
+      code: "INVALID_TOKEN",
+    });
   }
 
   // Hər sorğuda DB yoxlaması: bloklanmış istifadəçi və ya şifrəsi dəyişmiş
   // istifadəçinin köhnə token-i dərhal işləməz olur. (lean + _id index → çox sürətli)
   const user = await User.findById(payload.sub)
-    .select('name email role isActive passwordChangedAt')
+    .select("name email role isActive passwordChangedAt")
     .lean();
 
   if (!user || !user.isActive) {
-    throw AppError.unauthorized('User no longer exists or is deactivated', { code: 'USER_INACTIVE' });
+    throw AppError.unauthorized("User no longer exists or is deactivated", {
+      code: "USER_INACTIVE",
+    });
   }
 
-  if (user.passwordChangedAt && Math.floor(user.passwordChangedAt.getTime() / 1000) > payload.iat) {
-    throw AppError.unauthorized('Password was changed. Please log in again.', {
-      code: 'PASSWORD_CHANGED',
+  if (
+    user.passwordChangedAt &&
+    Math.floor(user.passwordChangedAt.getTime() / 1000) > payload.iat
+  ) {
+    throw AppError.unauthorized("Password was changed. Please log in again.", {
+      code: "PASSWORD_CHANGED",
     });
   }
 
@@ -66,7 +78,8 @@ async function protect(req, _res, next) {
 function authorize(...allowedRoles) {
   return (req, _res, next) => {
     if (!req.user) return next(AppError.unauthorized());
-    if (!allowedRoles.includes(req.user.role)) return next(AppError.forbidden());
+    if (!allowedRoles.includes(req.user.role))
+      return next(AppError.forbidden());
     return next();
   };
 }
