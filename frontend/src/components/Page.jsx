@@ -79,9 +79,8 @@ export function Tabs({ items, value, onChange, label }) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.value)}
-            className={`relative inline-flex min-h-10 shrink-0 items-center gap-2 border-b-2 px-2.5 text-[14px] font-medium whitespace-nowrap transition-colors ${
-              active ? 'border-ink text-ink' : 'border-transparent text-ink-2 hover:text-ink'
-            }`}
+            className={`relative inline-flex min-h-10 shrink-0 items-center gap-2 border-b-2 px-2.5 text-[14px] font-medium whitespace-nowrap transition-colors ${active ? 'border-ink text-ink' : 'border-transparent text-ink-2 hover:text-ink'
+              }`}
           >
             {item.icon && <Icon name={item.icon} size={16} />}
             {item.label}

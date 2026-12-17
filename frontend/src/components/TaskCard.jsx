@@ -13,13 +13,11 @@ export default function TaskCard({ task, draggable, isDragging, onOpen, onDragSt
 
   return (
     <article
-      className={`group rounded-card border bg-surface shadow-card transition-[border-color,box-shadow,opacity,transform] duration-150 ${
-        draggable ? 'cursor-grab active:cursor-grabbing' : ''
-      } ${
-        isDragging
+      className={`group rounded-card border bg-surface shadow-card transition-[border-color,box-shadow,opacity,transform] duration-150 ${draggable ? 'cursor-grab active:cursor-grabbing' : ''
+        } ${isDragging
           ? 'scale-[0.98] border-dashed border-line-strong opacity-50 shadow-none'
           : 'border-line hover:border-line-strong hover:shadow-raise'
-      }`}
+        }`}
       draggable={draggable}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', task._id)
@@ -34,9 +32,8 @@ export default function TaskCard({ task, draggable, isDragging, onOpen, onDragSt
         onClick={() => onOpen(task._id)}
       >
         <span
-          className={`text-[14px] leading-[1.4] font-medium wrap-anywhere ${
-            done ? 'text-ink-2 line-through decoration-ink-3/60' : 'text-ink'
-          }`}
+          className={`text-[14px] leading-[1.4] font-medium wrap-anywhere ${done ? 'text-ink-2 line-through decoration-ink-3/60' : 'text-ink'
+            }`}
         >
           {task.title}
         </span>

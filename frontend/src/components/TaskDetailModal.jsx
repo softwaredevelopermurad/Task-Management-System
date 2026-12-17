@@ -205,9 +205,8 @@ export default function TaskDetailModal({ taskId, onClose }) {
               </div>
             )}
             <h3
-              className={`text-[22px] leading-tight font-bold tracking-[-0.02em] wrap-anywhere ${
-                task.status === 'done' ? 'text-ink-2' : ''
-              }`}
+              className={`text-[22px] leading-tight font-bold tracking-[-0.02em] wrap-anywhere ${task.status === 'done' ? 'text-ink-2' : ''
+                }`}
             >
               {task.title}
             </h3>
