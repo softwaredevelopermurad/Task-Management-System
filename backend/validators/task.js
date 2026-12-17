@@ -1,7 +1,7 @@
 'use strict';
 
 const { Joi, objectId, pagination, searchText } = require('./common');
-const { TASK_STATUS, TASK_PRIORITY } = require('../../models/Task');
+const { TASK_STATUS, TASK_PRIORITY } = require('../models/Task');
 
 const statusValues = Object.values(TASK_STATUS);
 const priorityValues = Object.values(TASK_PRIORITY);

@@ -4,7 +4,7 @@ const express = require("express");
 const controller = require("../controllers/project");
 const { protect } = require("../middleware/auth");
 const validate = require("../middleware/validate");
-const schemas = require("../utils/validators/project");
+const schemas = require("../validators/project");
 
 const router = express.Router();
 

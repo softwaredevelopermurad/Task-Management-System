@@ -1,7 +1,7 @@
 "use strict";
 
 const { Joi, objectId, pagination, searchText } = require("./common");
-const { PROJECT_ROLES, PROJECT_STATUS } = require("../../models/Project");
+const { PROJECT_ROLES, PROJECT_STATUS } = require("../models/Project");
 
 const projectIdParam = {
   params: Joi.object({ projectId: objectId.required() }),

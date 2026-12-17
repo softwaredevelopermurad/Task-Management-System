@@ -1,22 +1,40 @@
 "use strict";
 
 const express = require("express");
-const controller = require("../controllers/comment");
+const controller = require("../controllers/project");
+const { protect } = require("../middleware/auth");
 const validate = require("../middleware/validate");
-const schemas = require("../utils/validators/comment");
+const schemas = require("../validators/project");
 
-// mergeParams: valideyn route-dakı :taskId burada da görünsün.
-// protect artıq routers/task.js-də tətbiq olunub.
-const router = express.Router({ mergeParams: true });
+const router = express.Router();
+
+router.use(protect);
 
 router
   .route("/")
-  .get(validate(schemas.listComments), controller.listComments)
-  .post(validate(schemas.createComment), controller.createComment);
+  .get(validate(schemas.listProjects), controller.listProjects)
+  .post(validate(schemas.createProject), controller.createProject);
 
 router
-  .route("/:commentId")
-  .patch(validate(schemas.updateComment), controller.updateComment)
-  .delete(validate(schemas.commentParams), controller.deleteComment);
+  .route("/:projectId")
+  .get(validate(schemas.projectIdParam), controller.getProject)
+  .patch(validate(schemas.updateProject), controller.updateProject)
+  .delete(validate(schemas.projectIdParam), controller.deleteProject);
+
+router.get(
+  "/:projectId/stats",
+  validate(schemas.projectIdParam),
+  controller.getProjectStats,
+);
+
+router.post(
+  "/:projectId/members",
+  validate(schemas.addMember),
+  controller.addMember,
+);
+router
+  .route("/:projectId/members/:userId")
+  .patch(validate(schemas.updateMember), controller.updateMemberRole)
+  .delete(validate(schemas.memberParams), controller.removeMember);
 
 module.exports = router;

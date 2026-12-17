@@ -1,18 +1,27 @@
 /**
  * config/env.js
  * ------------------------------------------------------------
- * .env faylını oxuyur, BÜTÜN dəyişənləri yoxlayır (validation)
+ * config/config.env faylını oxuyur, BÜTÜN dəyişənləri yoxlayır (validation)
  * və tətbiqin qalan hissəsinə dondurulmuş (immutable) config verir.
  *
  * Səhv və ya çatışmayan dəyişən varsa, server heç başlamır
  * ("fail fast") — production-da gizli xətalar olmasın deyə.
  */
 
+const fs = require("node:fs");
 const path = require("node:path");
 const dotenv = require("dotenv");
 const Joi = require("joi");
 
-dotenv.config({ path: path.resolve(__dirname, "..", ".env"), quiet: true });
+// Bütün mühit dəyişənləri bu faylla eyni qovluqdakı config.env-dədir
+const ENV_FILE = path.join(__dirname, "config.env");
+const envFileFound = fs.existsSync(ENV_FILE);
+
+// Production-da (Docker, Render, Railway...) dəyişənlər adətən platformadan gəlir və
+// fayl olmaya bilər. dotenv artıq mövcud olan process.env dəyərlərinin üstünə yazmır.
+if (envFileFound) {
+  dotenv.config({ path: ENV_FILE, quiet: true });
+}
 
 const envSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -20,8 +29,9 @@ const envSchema = Joi.object({
     .default("development"),
   PORT: Joi.number().port().default(5000),
 
-  // 127.0.0.1 istifadə edin, "localhost" yox: Node 17+ bəzən ::1 (IPv6) seçir
-  // və MongoDB yalnız IPv4-də dinləyirsə ECONNREFUSED alırsınız.
+  // Lokal MongoDB üçün "localhost" yox, 127.0.0.1 yazın: Node 17+ bəzən ::1 (IPv6)
+  // seçir və MongoDB yalnız IPv4-də dinləyirsə ECONNREFUSED alırsınız.
+  // Atlas üçün: mongodb+srv://...
   MONGO_URI: Joi.string()
     .pattern(/^mongodb(\+srv)?:\/\//)
     .required()
@@ -55,9 +65,10 @@ const { value: env, error } = envSchema.validate(process.env, {
 
 if (error) {
   const details = error.details.map((d) => `  - ${d.message}`).join("\n");
-  throw new Error(
-    `Invalid environment configuration:\n${details}\nCheck your .env file (see .env.example).`,
-  );
+  const hint = envFileFound
+    ? `Check ${ENV_FILE}`
+    : `Env file not found: ${ENV_FILE}`;
+  throw new Error(`Invalid environment configuration:\n${details}\n${hint}`);
 }
 
 const isProduction = env.NODE_ENV === "production";

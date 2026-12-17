@@ -24,7 +24,9 @@ function prettyTransport() {
     options: {
       colorize: true,
       translateTime: "SYS:HH:MM:ss",
-      ignore: "pid,hostname,service,env",
+      // Sorğu loqu mesajın özündədir ("GET /api/v1/tasks 200 12ms"),
+      // req/res obyektləri terminalı doldurmasın. Production JSON-da hamısı qalır.
+      ignore: "pid,hostname,service,env,req,res,responseTime",
     },
   };
 }

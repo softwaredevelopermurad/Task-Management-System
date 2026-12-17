@@ -5,7 +5,7 @@ const controller = require("../controllers/user");
 const { protect, authorize } = require("../middleware/auth");
 const { authLimiter } = require("../middleware/rateLimiter");
 const validate = require("../middleware/validate");
-const schemas = require("../utils/validators/user");
+const schemas = require("../validators/user");
 const { ROLES } = require("../models/User");
 
 const router = express.Router();

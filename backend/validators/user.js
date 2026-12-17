@@ -1,7 +1,7 @@
 "use strict";
 
 const { Joi, objectId, pagination, searchText, password } = require("./common");
-const { ROLES } = require("../../models/User");
+const { ROLES } = require("../models/User");
 
 const updateMe = {
   body: Joi.object({
