@@ -1,40 +1,42 @@
 "use strict";
 
+/**
+ * routers/comment.js
+ * ------------------------------------------------------------
+ * ⚠ BU FAYL GÖNDƏRİLƏN KODDA YOX İDİ (routers/project.js iki dəfə
+ *   yapışdırılmışdı). routers/task.js onu require("./comment") ilə tələb
+ *   etdiyi üçün, controllers/comment.js və validators/comment.js əsasında
+ *   yenidən yazılıb. Sizdə öz versiyanız varsa, onu saxlaya bilərsiniz —
+ *   əsas şərt `mergeParams: true`-dur.
+ *
+ * /api/v1/tasks/:taskId/comments/* route-ları:
+ *
+ *   GET    /             → listComments
+ *   POST   /             → createComment
+ *   PATCH  /:commentId   → updateComment
+ *   DELETE /:commentId   → deleteComment
+ */
+
 const express = require("express");
-const controller = require("../controllers/project");
-const { protect } = require("../middleware/auth");
+const controller = require("../controllers/comment");
 const validate = require("../middleware/validate");
-const schemas = require("../validators/project");
+const schemas = require("../validators/comment");
 
-const router = express.Router();
+// mergeParams: true — valideyn route-un (/tasks/:taskId) parametrləri bu
+// router-də də görünsün. Bunsuz req.params.taskId undefined olardı.
+const router = express.Router({ mergeParams: true });
 
-router.use(protect);
+// protect burada lazım deyil: routers/task.js-də router.use(protect) bu
+// router qoşulmazdan ƏVVƏL yazılıb — bütün şərh sorğuları artıq yoxlanıb.
 
 router
   .route("/")
-  .get(validate(schemas.listProjects), controller.listProjects)
-  .post(validate(schemas.createProject), controller.createProject);
+  .get(validate(schemas.listComments), controller.listComments)
+  .post(validate(schemas.createComment), controller.createComment);
 
 router
-  .route("/:projectId")
-  .get(validate(schemas.projectIdParam), controller.getProject)
-  .patch(validate(schemas.updateProject), controller.updateProject)
-  .delete(validate(schemas.projectIdParam), controller.deleteProject);
-
-router.get(
-  "/:projectId/stats",
-  validate(schemas.projectIdParam),
-  controller.getProjectStats,
-);
-
-router.post(
-  "/:projectId/members",
-  validate(schemas.addMember),
-  controller.addMember,
-);
-router
-  .route("/:projectId/members/:userId")
-  .patch(validate(schemas.updateMember), controller.updateMemberRole)
-  .delete(validate(schemas.memberParams), controller.removeMember);
+  .route("/:commentId")
+  .patch(validate(schemas.updateComment), controller.updateComment)
+  .delete(validate(schemas.commentParams), controller.deleteComment);
 
 module.exports = router;

@@ -1,12 +1,20 @@
 "use strict";
 
+/**
+ * validators/project.js
+ * ------------------------------------------------------------
+ * /api/v1/projects/* endpoint-ləri üçün Joi sxemləri.
+ */
+
 const { Joi, objectId, pagination, searchText } = require("./common");
 const { PROJECT_ROLES, PROJECT_STATUS } = require("../models/Project");
 
+/** URL-də yalnız :projectId olan route-lar (GET, DELETE, /stats) */
 const projectIdParam = {
   params: Joi.object({ projectId: objectId.required() }),
 };
 
+/** /projects/:projectId/members/:userId route-ları */
 const memberParams = {
   params: Joi.object({
     projectId: objectId.required(),
@@ -20,22 +28,28 @@ const assignableRole = Joi.string().valid(
   PROJECT_ROLES.MEMBER,
 );
 
+/** GET /projects?page=&limit=&search=&status=&sort= */
 const listProjects = {
   query: Joi.object({
     ...pagination,
     search: searchText,
-    status: Joi.string().valid(...Object.values(PROJECT_STATUS)),
-    sort: Joi.string().max(100),
+    status: Joi.string().valid(...Object.values(PROJECT_STATUS)), // active | archived
+    sort: Joi.string().max(100), // məs. "-updatedAt,name" (utils/pagination → parseSort)
   }),
 };
 
+/** POST /projects — { name, description? } */
 const createProject = {
   body: Joi.object({
     name: Joi.string().trim().min(2).max(100).required(),
-    description: Joi.string().trim().max(2000).allow(""),
+    description: Joi.string().trim().max(2000).allow(""), // boş təsvir də olar
   }),
 };
 
+/**
+ * PATCH /projects/:projectId — { name?, description?, status? }
+ * .min(1) — ən azı bir sahə göndərilməlidir (boş {} body mənasızdır)
+ */
 const updateProject = {
   params: projectIdParam.params,
   body: Joi.object({
@@ -45,6 +59,7 @@ const updateProject = {
   }).min(1),
 };
 
+/** POST /projects/:projectId/members — { email, role? } (role default: "member") */
 const addMember = {
   params: projectIdParam.params,
   body: Joi.object({
@@ -53,6 +68,7 @@ const addMember = {
   }),
 };
 
+/** PATCH /projects/:projectId/members/:userId — { role } */
 const updateMember = {
   params: memberParams.params,
   body: Joi.object({

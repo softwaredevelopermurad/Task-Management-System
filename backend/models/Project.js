@@ -1,7 +1,12 @@
 /**
  * models/Project.js
  * ------------------------------------------------------------
- * Layihə və onun üzvləri. Hər tapşırıq (Task) bir layihəyə aiddir.
+ * Layihə və onun üzvləri ("projects" kolleksiyası).
+ * Hər tapşırıq (Task) bir layihəyə aiddir.
+ *
+ * Üzvlər ayrıca kolleksiyada yox, layihənin içində massiv kimi saxlanılır
+ * (embedded documents): layihəni oxuyanda üzvlər də dərhal gəlir, əlavə
+ * sorğu lazım olmur. Üzv sayı məhduddur (MAX_MEMBERS), ona görə sənəd şişmir.
  *
  * Layihə daxili rollar:
  *   owner   — hər şeyi edə bilər, layihəni silə bilər
@@ -11,19 +16,28 @@
 
 const mongoose = require("mongoose");
 
+// Layihə daxilindəki rollar
 const PROJECT_ROLES = Object.freeze({
   OWNER: "owner",
   MANAGER: "manager",
   MEMBER: "member",
 });
 
+// Layihənin vəziyyəti: arxivləşmiş layihədə dəyişiklik etmək olmur
+// (utils/projectAccess.js → assertProjectActive)
 const PROJECT_STATUS = Object.freeze({
   ACTIVE: "active",
   ARCHIVED: "archived",
 });
 
+// Bir layihədə maksimum üzv sayı (sənəd həddən artıq böyüməsin)
 const MAX_MEMBERS = 100;
 
+/**
+ * Üzvün alt-sxemi: { user, role, joinedAt }
+ * _id: false — massivdəki hər üzvə ayrıca _id verilmir (lazım deyil,
+ * üzv user sahəsi ilə tanınır).
+ */
 const memberSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -32,7 +46,7 @@ const memberSchema = new mongoose.Schema(
       enum: Object.values(PROJECT_ROLES),
       default: PROJECT_ROLES.MEMBER,
     },
-    joinedAt: { type: Date, default: Date.now },
+    joinedAt: { type: Date, default: Date.now }, // layihəyə qoşulma vaxtı
   },
   { _id: false },
 );
@@ -52,12 +66,15 @@ const projectSchema = new mongoose.Schema(
       maxlength: 2000,
       default: "",
     },
+    // Layihəni yaradan istifadəçi. index: true — "bu istifadəçinin
+    // layihələri" sorğusu sürətli olsun
     owner: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "User", // populate("owner") ilə User sənədi gətirilə bilər
       required: true,
       index: true,
     },
+    // Üzvlər siyahısı (owner da burada "owner" rolu ilə saxlanılır)
     members: {
       type: [memberSchema],
       validate: {
@@ -72,7 +89,7 @@ const projectSchema = new mongoose.Schema(
     },
   },
   {
-    timestamps: true,
+    timestamps: true, // createdAt, updatedAt
     toJSON: {
       transform(_doc, ret) {
         delete ret.__v;
@@ -82,10 +99,23 @@ const projectSchema = new mongoose.Schema(
   },
 );
 
-// "Mənim layihələrim" sorğusu üçün əsas index
+// "Mənim layihələrim" sorğusu üçün əsas index:
+//   Project.find({ "members.user": userId, status }).sort({ updatedAt: -1 })
+// members massiv olduğu üçün bu "multikey index"-dir — massivdəki hər
+// user üçün ayrıca index qeydi yaradılır.
 projectSchema.index({ "members.user": 1, status: 1, updatedAt: -1 });
 
-/** İstifadəçinin bu layihədəki rolunu qaytarır (üzv deyilsə null) */
+/**
+ * İstifadəçinin bu layihədəki rolunu qaytarır (üzv deyilsə null).
+ *
+ * m.user?._id ?? m.user — members.user populate edilibsə (User obyekti),
+ * onun _id-si götürülür; edilməyibsə, m.user özü ObjectId-dir. Hər iki
+ * halda String()-ə çevirib müqayisə edirik (ObjectId-ləri === ilə müqayisə
+ * etmək olmaz — onlar obyektdir).
+ *
+ * @param {string|import("mongoose").Types.ObjectId} userId
+ * @returns {"owner"|"manager"|"member"|null}
+ */
 projectSchema.methods.getMemberRole = function getMemberRole(userId) {
   const target = String(userId);
   const member = this.members.find(

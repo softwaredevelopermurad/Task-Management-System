@@ -6,6 +6,10 @@
  *
  * Production-da 500 xətalarının daxili detalları (stack, mesaj)
  * istifadəçiyə göstərilmir, yalnız loglanır.
+ *
+ * Bu fayldakı iki middleware app.js-də ƏN SONDA qoşulur:
+ *   app.use(notFound);      // heç bir route uyğun gəlmədi → 404
+ *   app.use(errorHandler);  // hər hansı xəta → JSON cavab
  */
 
 const mongoose = require("mongoose");
@@ -13,6 +17,10 @@ const config = require("../config/env");
 const logger = require("../config/logger");
 const AppError = require("../utils/AppError");
 
+/**
+ * Heç bir route uyğun gəlməyəndə işləyir (məs. GET /api/v1/blabla).
+ * Xətanı özü cavablamır, errorHandler-ə ötürür — cavab formatı eyni olsun.
+ */
 function notFound(req, _res, next) {
   next(
     AppError.notFound(`Route not found: ${req.method} ${req.originalUrl}`, {
@@ -21,14 +29,19 @@ function notFound(req, _res, next) {
   );
 }
 
+// MongoDB driver-inin "baza əlçatmazdır" xətalarının adları
 const DB_DOWN_ERRORS = new Set([
-  "MongoServerSelectionError",
-  "MongoNetworkError",
-  "MongoNetworkTimeoutError",
-  "MongoNotConnectedError",
-  "MongoTopologyClosedError",
+  "MongoServerSelectionError", // server tapılmadı (serverSelectionTimeoutMS keçdi)
+  "MongoNetworkError", // şəbəkə xətası
+  "MongoNetworkTimeoutError", // şəbəkə timeout-u
+  "MongoNotConnectedError", // bağlantı yoxdur
+  "MongoTopologyClosedError", // bağlantı bağlanıb (məs. shutdown zamanı)
 ]);
 
+/**
+ * Xəta "baza müvəqqəti əlçatmazdır" növündəndirmi?
+ * Belə xətalar 500 (bug) yox, 503 (sonra yenidən cəhd edin) qaytarmalıdır.
+ */
 function isDatabaseUnavailable(err) {
   if (DB_DOWN_ERRORS.has(err?.name)) return true;
   // DB bağlantısı qopanda Mongoose sorğunu növbədə saxlayır, sonra bu xətanı atır
@@ -38,15 +51,26 @@ function isDatabaseUnavailable(err) {
   );
 }
 
+/**
+ * İstənilən xətanı AppError-a çevirir (status kodu + code + mesaj).
+ * Yoxlamaların sırası vacibdir: ən spesifik hallar əvvəl gəlir.
+ *
+ * @param {unknown} err
+ * @returns {AppError}
+ */
 function normalizeError(err) {
+  // 1) Artıq bizim xətamızdır — olduğu kimi
   if (err instanceof AppError) return err;
 
+  // 2) Səhv formatlı id: məs. ObjectId gözlənilən yerə "abc" gəldi → 400
   if (err instanceof mongoose.Error.CastError) {
     return AppError.badRequest(`Invalid value for "${err.path}"`, {
       code: "INVALID_ID",
     });
   }
 
+  // 3) Mongoose sxem yoxlaması alınmadı (required, maxlength, enum...) → 400
+  //    Hər sahənin xətası details massivinə yığılır
   if (err instanceof mongoose.Error.ValidationError) {
     const details = Object.values(err.errors).map((e) => ({
       location: "body",
@@ -59,6 +83,8 @@ function normalizeError(err) {
     });
   }
 
+  // 4) Sənəd oxunandan sonra başqa sorğu onu dəyişib (massivlərdə __v
+  //    versiya yoxlaması) → 409, frontend yenidən cəhd etməlidir
   if (err instanceof mongoose.Error.VersionError) {
     return AppError.conflict(
       "Resource was modified by another request. Please retry.",
@@ -68,6 +94,8 @@ function normalizeError(err) {
     );
   }
 
+  // 5) Unikal index pozuldu (MongoDB xəta kodu 11000) → 409
+  //    Məs. eyni e-poçtla iki qeydiyyat eyni anda gəldi
   if (err?.code === 11000) {
     const field =
       Object.keys(err.keyValue ?? err.keyPattern ?? {})[0] ?? "value";
@@ -76,6 +104,7 @@ function normalizeError(err) {
     });
   }
 
+  // 6) Baza əlçatmazdır → 503
   if (isDatabaseUnavailable(err)) {
     return new AppError(
       "Database is temporarily unavailable. Please try again.",
@@ -86,29 +115,35 @@ function normalizeError(err) {
     );
   }
 
-  // express.json() xətaları
+  // 7) express.json() xətaları
+  // Body düzgün JSON deyil (məs. vergül unudulub) → 400
   if (err?.type === "entity.parse.failed") {
     return AppError.badRequest("Malformed JSON in request body", {
       code: "INVALID_JSON",
     });
   }
+  // Body limiti (100kb) aşılıb → 413
   if (err?.type === "entity.too.large") {
     return new AppError("Request body is too large", 413);
   }
 
+  // 8) JWT xətaları (adətən protect-də tutulur; bu ehtiyat üçündür) → 401
   if (err?.name === "JsonWebTokenError" || err?.name === "TokenExpiredError") {
     return AppError.unauthorized("Invalid or expired token", {
       code: "INVALID_TOKEN",
     });
   }
 
-  // Digər kitabxanaların 4xx xətaları (http-errors formatı)
+  // 9) Digər kitabxanaların 4xx xətaları (http-errors formatı)
+  // err.expose = true → mesajı istifadəçiyə göstərmək təhlükəsizdir
   const status = err?.statusCode ?? err?.status;
   if (Number.isInteger(status) && status >= 400 && status < 500) {
     return new AppError(err.expose ? err.message : "Bad request", status);
   }
 
-  // Gözlənilməyən xəta (bug) — operational deyil
+  // 10) Gözlənilməyən xəta (bug) — operational deyil → 500
+  // Production-da daxili mesaj gizlədilir (məs. "Cannot read properties of
+  // undefined" istifadəçiyə kodun quruluşu haqqında məlumat verməsin)
   const unknown = new AppError(
     config.isProduction
       ? "Something went wrong. Please try again later."
@@ -119,15 +154,27 @@ function normalizeError(err) {
   return unknown;
 }
 
-// Express error middleware-i məhz 4 parametrli olmalıdır
+/**
+ * Mərkəzi xəta handler-i.
+ * Express error middleware-i məhz 4 parametrli olmalıdır — Express onu
+ * parametr sayına görə adi middleware-dən ayırır (next istifadə olunmasa belə).
+ *
+ * Cavab formatı:
+ *   { success: false, error: { code, message, details?, requestId, stack? } }
+ *   requestId — X-Request-Id header-i ilə eyni; istifadəçi xəta bildirəndə
+ *               bu id ilə loglarda həmin sorğunu tapmaq olur.
+ */
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   const error = normalizeError(err);
+  // req.log — pino-http-in yaratdığı, requestId bağlanmış logger; yoxdursa ümumi logger
   const log = req.log ?? logger;
 
   if (error.statusCode >= 500) {
+    // Server xətası — tam xəta obyekti (stack ilə) loglanır
     log.error({ err }, "Unhandled error");
   } else {
+    // İstifadəçi xətası (4xx) — normal haldır, yalnız debug səviyyəsində
     log.debug({ code: error.code, message: error.message }, "Request failed");
   }
 
@@ -139,11 +186,13 @@ function errorHandler(err, req, res, next) {
     error: {
       code: error.code,
       message: error.message,
+      // details yalnız varsa əlavə olunur (spread + && hiyləsi)
       ...(error.details && { details: error.details }),
       requestId: req.id,
     },
   };
 
+  // Development-də gözlənilməyən xətaların stack-i cavaba əlavə olunur (debug üçün)
   if (!config.isProduction && !error.isOperational && err?.stack) {
     body.error.stack = err.stack;
   }

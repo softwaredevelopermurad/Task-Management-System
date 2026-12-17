@@ -1,39 +1,40 @@
 "use strict";
 
 /**
- * utils/validators/common.js
+ * validators/comment.js
  * ------------------------------------------------------------
- * Bütün validator-larda təkrar istifadə olunan Joi hissələri.
+ * /api/v1/tasks/:taskId/comments/* endpoint-ləri üçün Joi sxemləri.
  */
 
-const Joi = require("joi");
+const { Joi, objectId, pagination } = require("./common");
 
-const objectId = Joi.string().hex().length(24).messages({
-  "string.hex": "{{#label}} must be a valid id",
-  "string.length": "{{#label}} must be a valid id",
-});
+// Şərhin mətni: boşluqlar silindikdən sonra 1–2000 simvol
+const content = Joi.string().trim().min(1).max(2000);
 
-const pagination = {
-  page: Joi.number().integer().min(1).max(10_000).default(1),
-  limit: Joi.number().integer().min(1).max(100).default(20),
+/** GET /tasks/:taskId/comments?page=&limit= */
+const listComments = {
+  params: Joi.object({ taskId: objectId.required() }),
+  query: Joi.object({ ...pagination }),
 };
 
-const searchText = Joi.string().trim().max(100).allow("");
+/** POST /tasks/:taskId/comments — { content } */
+const createComment = {
+  params: Joi.object({ taskId: objectId.required() }),
+  body: Joi.object({ content: content.required() }),
+};
 
-// bcrypt yalnız ilk 72 BAYTI istifadə edir — daha uzun şifrə səssizcə kəsilməsin
-const password = Joi.string()
-  .min(8)
-  .max(72)
-  .pattern(/[A-Za-z]/, "letter")
-  .pattern(/\d/, "number")
-  .custom((value, helpers) =>
-    Buffer.byteLength(value, "utf8") > 72
-      ? helpers.error("string.maxBytes")
-      : value,
-  )
-  .messages({
-    "string.pattern.name": "{{#label}} must contain at least one {{#name}}",
-    "string.maxBytes": "{{#label}} is too long",
-  });
+/** DELETE /tasks/:taskId/comments/:commentId — yalnız URL parametrləri */
+const commentParams = {
+  params: Joi.object({
+    taskId: objectId.required(),
+    commentId: objectId.required(),
+  }),
+};
 
-module.exports = { Joi, objectId, pagination, searchText, password };
+/** PATCH /tasks/:taskId/comments/:commentId — { content } */
+const updateComment = {
+  params: commentParams.params, // yuxarıdakı sxem təkrar istifadə olunur
+  body: Joi.object({ content: content.required() }),
+};
+
+module.exports = { listComments, createComment, commentParams, updateComment };
