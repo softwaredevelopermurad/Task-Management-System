@@ -1,78 +1,91 @@
 /* ============================================================
-   index.css — Tailwind CSS
+   index.css — TaskFlow dizayn sistemi (Tailwind CSS 4)
    ------------------------------------------------------------
-   Bütün stillər .jsx fayllarında Tailwind klassları ilədir.
-   Burada yalnız:
-     1. Tailwind-in qoşulması
-     2. Rəng palitrası (işıqlı / qaranlıq tema avtomatik dəyişir)
-     3. Çox təkrarlanan elementlər: düymə, input, nişan, panel
+   1. Şriftlər
+   2. Rəng tokenləri — işıqlı / qaranlıq tema (light-dark())
+   3. Tailwind tema: rənglər, şriftlər, radiuslar, kölgələr
+   4. Əsas (base) stillər
+   5. Təkrarlanan elementlər: düymə, input, nişan, panel ...
+
+   Prinsiplər:
+   - Status rəngləri (4 mərhələ) tətbiqin "dili"dir — hər yerdə eynidir.
+   - Aksent (Xəzər yaşılı) yalnız interaktiv elementlər üçündür.
+   - Kölgə yalnız "üzən" elementlərdədir: modal, menyu, sürüşdürülən kart.
    ============================================================ */
+
+/* ---------- 1. Şriftlər (npm i @fontsource-variable/onest @fontsource-variable/schibsted-grotesk) ---------- */
+/* Hər ikisi Azərbaycan əlifbasını (Ə ə, Ğ ğ, İ ı ...) tam dəstəkləyir */
+@import '@fontsource-variable/onest';
+@import '@fontsource-variable/schibsted-grotesk';
 
 @import 'tailwindcss';
 
-/* ---------- 1. Rənglər (CSS dəyişənləri) ---------- */
+/* ---------- 2. Rənglər ---------- */
+/* Tema: <html data-theme="light|dark">; atribut yoxdursa — sistem ayarı */
 :root {
   color-scheme: light dark;
-  --c-bg: #f4f5f7;
-  --c-surface: #ffffff;
-  --c-surface-2: #f8f9fb;
-  --c-line: #e3e6eb;
-  --c-line-strong: #cfd4dc;
-  --c-ink: #16181d;
-  --c-ink-2: #5b6270;
-  --c-ink-3: #8a91a0;
-  --c-accent: #2f5bea;
-  --c-accent-hover: #2149cf;
-  --c-accent-soft: #e8eefe;
-  --c-danger: #d0342c;
-  --c-danger-soft: #fdecea;
-  --c-warning: #b45309;
-  --c-warning-soft: #fef3e2;
-  --c-success: #15803d;
-  --c-success-soft: #e6f6ec;
-  --c-info-soft: #eaf2fd;
-  --c-st-todo: #6b7280;
-  --c-st-progress: #2f5bea;
-  --c-st-review: #c2780a;
-  --c-st-done: #15803d;
-  --c-shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
-  --c-shadow-pop: 0 20px 40px -12px rgb(16 24 40 / 28%);
+
+  --c-paper: light-dark(#eef1ef, #0b0f0e);
+  --c-bg: var(--c-paper);
+  --c-surface: light-dark(#ffffff, #131918);
+  --c-surface-2: light-dark(#f5f7f6, #19201f);
+  --c-surface-3: light-dark(#ebefed, #212a28);
+  --c-line: light-dark(#e1e6e3, #252f2d);
+  --c-line-strong: light-dark(#cbd3cf, #374341);
+
+  --c-ink: light-dark(#142320, #e7eeec);
+  --c-ink-2: light-dark(#4f5f5a, #a2b1ac);
+  --c-ink-3: light-dark(#6a7873, #7b8a85);
+
+  --c-accent: light-dark(#0b756b, #3cc4b2);
+  --c-accent-hover: light-dark(#085f57, #66d6c6);
+  --c-accent-soft: light-dark(#e1f1ee, #10322e);
+  --c-accent-ink: light-dark(#07574f, #85e2d5);
+  --c-on-accent: light-dark(#ffffff, #03201c);
+
+  --c-danger: light-dark(#c8352a, #ff7468);
+  --c-danger-soft: light-dark(#fcebe9, #3a1b19);
+  --c-warning: light-dark(#a35700, #f2a93b);
+  --c-warning-soft: light-dark(#fdf1de, #36280f);
+  --c-success: light-dark(#1e8a4c, #56cf8c);
+  --c-success-soft: light-dark(#e4f4ea, #12301f);
+  --c-info-soft: var(--c-accent-soft);
+
+  /* Tapşırıq mərhələləri: Görüləcək → İcrada → Yoxlamada → Tamamlanıb */
+  --c-st-todo: light-dark(#7d8b86, #94a39e);
+  --c-st-progress: light-dark(#2d6be4, #76a2ff);
+  --c-st-review: light-dark(#c27a06, #f0b04a);
+  --c-st-done: light-dark(#1e8a4c, #56cf8c);
+
+  --c-shadow: light-dark(
+    0 1px 2px rgb(20 35 32 / 6%),
+    0 1px 2px rgb(0 0 0 / 50%)
+  );
+  --c-shadow-raise: light-dark(
+    0 6px 16px -6px rgb(20 35 32 / 18%),
+    0 8px 20px -6px rgb(0 0 0 / 60%)
+  );
+  --c-shadow-pop: light-dark(
+    0 24px 48px -16px rgb(20 35 32 / 30%),
+    0 24px 48px -16px rgb(0 0 0 / 70%)
+  );
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --c-bg: #0f1115;
-    --c-surface: #171a20;
-    --c-surface-2: #1d2128;
-    --c-line: #2a2f38;
-    --c-line-strong: #3a404b;
-    --c-ink: #eceef2;
-    --c-ink-2: #a7aebb;
-    --c-ink-3: #7a8291;
-    --c-accent: #6b8cff;
-    --c-accent-hover: #86a1ff;
-    --c-accent-soft: #1e2a4d;
-    --c-danger: #ff6b61;
-    --c-danger-soft: #3a1d1b;
-    --c-warning: #f0a23b;
-    --c-warning-soft: #3a2a14;
-    --c-success: #4ccb7e;
-    --c-success-soft: #16301f;
-    --c-info-soft: #1a2638;
-    --c-st-todo: #9aa1ad;
-    --c-st-progress: #6b8cff;
-    --c-st-review: #f0a23b;
-    --c-st-done: #4ccb7e;
-    --c-shadow: 0 1px 2px rgb(0 0 0 / 40%);
-    --c-shadow-pop: 0 20px 40px -12px rgb(0 0 0 / 60%);
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
-/* Tailwind klassları: bg-surface, text-ink-2, border-line, bg-accent, text-danger ... */
+/* ---------- 3. Tailwind tema ---------- */
+/* Klasslar: bg-surface, text-ink-2, border-line, bg-accent, text-st-done, bg-st-review-soft ... */
 @theme inline {
+  --color-paper: var(--c-paper);
   --color-bg: var(--c-bg);
   --color-surface: var(--c-surface);
   --color-surface-2: var(--c-surface-2);
+  --color-surface-3: var(--c-surface-3);
   --color-line: var(--c-line);
   --color-line-strong: var(--c-line-strong);
   --color-ink: var(--c-ink);
@@ -81,6 +94,8 @@
   --color-accent: var(--c-accent);
   --color-accent-hover: var(--c-accent-hover);
   --color-accent-soft: var(--c-accent-soft);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-on-accent: var(--c-on-accent);
   --color-danger: var(--c-danger);
   --color-danger-soft: var(--c-danger-soft);
   --color-warning: var(--c-warning);
@@ -88,61 +103,140 @@
   --color-success: var(--c-success);
   --color-success-soft: var(--c-success-soft);
   --color-info-soft: var(--c-info-soft);
+
   --color-st-todo: var(--c-st-todo);
   --color-st-progress: var(--c-st-progress);
   --color-st-review: var(--c-st-review);
   --color-st-done: var(--c-st-done);
+  --color-st-todo-soft: color-mix(in oklab, var(--c-st-todo) 14%, var(--c-surface));
+  --color-st-progress-soft: color-mix(in oklab, var(--c-st-progress) 13%, var(--c-surface));
+  --color-st-review-soft: color-mix(in oklab, var(--c-st-review) 15%, var(--c-surface));
+  --color-st-done-soft: color-mix(in oklab, var(--c-st-done) 14%, var(--c-surface));
+
   --shadow-card: var(--c-shadow);
+  --shadow-raise: var(--c-shadow-raise);
   --shadow-pop: var(--c-shadow-pop);
 }
 
 @theme {
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --animate-pop: pop 0.16s ease-out;
+  --font-sans: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Schibsted Grotesk Variable', 'Onest Variable', system-ui, sans-serif;
+
+  /* Radius iyerarxiyası: element nə qədər böyükdürsə, künc o qədər yumrudur */
+  --radius-control: 8px;
+  --radius-card: 10px;
+  --radius-panel: 14px;
+  --radius-sheet: 18px;
+
+  --animate-pop: pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-sheet: sheet 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade: fade 0.2s ease-out;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
 
   @keyframes pop {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.98);
+      transform: translateY(6px) scale(0.985);
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(24px);
+      opacity: 0.6;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes shimmer {
+    50% {
+      opacity: 0.55;
     }
   }
 }
 
-/* ---------- 2. Əsas (base) stillər ---------- */
+/* Sistemdən asılı olmayaraq qaranlıq tema üçün: dark:bg-... */
+@custom-variant dark {
+  :root[data-theme='dark'] & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) & {
+      @slot;
+    }
+  }
+}
+
+/* ---------- 4. Əsas stillər ---------- */
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
-    @apply min-h-screen bg-bg font-sans text-[15px] leading-normal text-ink antialiased;
+    @apply min-h-screen bg-paper font-sans text-[14.5px] leading-normal text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-balance;
   }
 
   a {
-    @apply text-accent hover:underline;
+    @apply text-accent-ink underline-offset-2 hover:underline;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--c-accent) 28%, transparent);
   }
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }
 
-  /* Tailwind 4-də düymələrin kursoru default-dur — əl işarəsini qaytarırıq */
   button:not(:disabled),
-  [role='button']:not(:disabled) {
+  [role='button']:not(:disabled),
+  summary,
+  select:not(:disabled) {
     cursor: pointer;
   }
 
-  /* Bütün input, select, textarea eyni görünsün (klass yazmağa ehtiyac yoxdur) */
-  input:not([type='checkbox'], [type='radio']),
+  /* Bütün input, select, textarea eyni görünür — klass yazmağa ehtiyac yoxdur */
+  input:not([type='checkbox'], [type='radio'], [type='range']),
   select,
   textarea {
-    @apply min-h-10 w-full rounded-[7px] border border-line-strong bg-surface px-3 py-2 text-[15px] transition-[border-color,box-shadow];
-    @apply focus:border-accent focus:ring-3 focus:ring-accent-soft focus:outline-none;
-    @apply disabled:bg-surface-2 disabled:text-ink-2 aria-invalid:border-danger;
+    @apply min-h-10 w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-[14.5px] text-ink;
+    @apply shadow-[inset_0_1px_1px_rgb(0_0_0/3%)] transition-[border-color,box-shadow] duration-150 placeholder:text-ink-3;
+    @apply hover:border-ink-3 focus:border-accent focus:ring-3 focus:ring-accent/20 focus:outline-none;
+    @apply disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3 disabled:hover:border-line-strong;
+    @apply aria-invalid:border-danger aria-invalid:focus:ring-danger/20;
+  }
+
+  select {
+    @apply appearance-none bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d8b86' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 10px center;
   }
 
   textarea {
-    @apply resize-y leading-normal;
+    @apply resize-y leading-relaxed;
+  }
+
+  input[type='search']::-webkit-search-cancel-button {
+    @apply cursor-pointer;
   }
 
   input[type='checkbox'] {
-    @apply size-[17px] accent-accent;
+    @apply size-4 accent-accent;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    @apply cursor-pointer opacity-60 dark:invert;
   }
 
   body.modal-open {
@@ -150,94 +244,124 @@
   }
 }
 
-/* ---------- 3. Təkrarlanan elementlər ---------- */
+/* ---------- 5. Təkrarlanan elementlər ---------- */
 @layer components {
-  /* Düymələr: <button className="btn btn-primary"> */
+  /* Düymələr: btn + btn-primary | btn-ghost (çərçivəli) | btn-quiet (çərçivəsiz) | btn-danger */
   .btn {
-    @apply inline-flex min-h-[38px] items-center justify-center gap-[7px] rounded-[7px] border border-transparent px-[15px] font-medium whitespace-nowrap no-underline transition-colors;
-    @apply hover:no-underline disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-control border border-transparent px-3.5 text-[14px] font-medium whitespace-nowrap no-underline select-none;
+    @apply transition-[background-color,border-color,color,box-shadow,transform] duration-150 hover:no-underline active:translate-y-px;
+    @apply disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-accent text-white hover:bg-accent-hover disabled:hover:bg-accent;
+    @apply bg-accent text-on-accent shadow-[0_1px_0_rgb(255_255_255/18%)_inset,0_1px_2px_rgb(0_0_0/12%)] hover:bg-accent-hover;
   }
   .btn-ghost {
-    @apply border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2;
+    @apply border-line-strong bg-surface text-ink shadow-card hover:bg-surface-2;
+  }
+  .btn-quiet {
+    @apply text-ink-2 hover:bg-surface-3 hover:text-ink;
   }
   .btn-danger {
-    @apply bg-danger text-white hover:brightness-95;
+    @apply bg-danger text-white hover:brightness-95 dark:text-[#2a0907];
   }
   .btn-sm {
-    @apply min-h-8 px-[11px] text-[13px];
+    @apply min-h-8 gap-1.5 px-2.5 text-[13px];
+  }
+  .btn-lg {
+    @apply min-h-11 px-5 text-[15px];
   }
   .btn-block {
     @apply w-full;
   }
 
-  /* Yalnız ikonlu düymə */
+  /* Yalnız ikonlu düymə — aria-label mütləqdir */
   .icon-btn {
-    @apply inline-grid size-9 place-items-center rounded-[7px] text-ink-2 hover:bg-surface-2 hover:text-ink;
-    @apply disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-grid size-9 shrink-0 place-items-center rounded-control text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink;
+    @apply disabled:pointer-events-none disabled:opacity-45;
   }
   .icon-btn-sm {
-    @apply size-7;
+    @apply size-7 rounded-[6px];
   }
 
   /* Link kimi görünən düymə */
   .link-btn {
-    @apply p-0 font-medium text-accent hover:underline;
+    @apply p-0 font-medium text-accent-ink underline-offset-2 hover:underline;
   }
 
   /* Forma sahəsi: <label className="field"><span>Ad</span><input /></label> */
   .field {
     @apply grid gap-1.5;
   }
-  .field > span {
-    @apply text-[13px] font-semibold text-ink-2;
+  .field > span:first-child {
+    @apply text-[13px] font-medium text-ink-2;
   }
   .field-error {
-    @apply text-[13px] text-danger;
+    @apply flex items-center gap-1 text-[13px] text-danger;
   }
   .hint {
     @apply text-[12.5px] text-ink-3;
   }
 
-  /* Ağ kart */
+  /* Bölmə qutusu (səhifə içində) */
   .panel {
-    @apply rounded-[10px] border border-line bg-surface p-5 shadow-card;
+    @apply rounded-panel border border-line bg-surface p-5;
   }
 
-  /* Kiçik nişan (status, prioritet, rol) */
+  /* Kiçik nişan (status, rol) */
   .badge {
-    @apply inline-flex h-[22px] items-center gap-[5px] rounded-full border border-line bg-surface-2 px-2 text-xs font-semibold whitespace-nowrap text-ink-2;
+    @apply inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-[12px] font-medium whitespace-nowrap;
   }
 
   /* Cədvəl və siyahılarda kiçik select */
   .select-inline {
-    @apply min-h-8 w-auto py-[3px] pr-7 pl-2.5 text-[13.5px];
+    @apply min-h-8 w-auto py-1 pr-8 pl-2.5 text-[13.5px];
+    background-position: right 8px center;
   }
 
   /* Filtr düyməsi */
   .chip {
-    @apply inline-flex min-h-8 items-center gap-[5px] rounded-full border border-line-strong bg-surface px-[13px] text-[13.5px] font-medium text-ink-2;
+    @apply inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-[13.5px] font-medium text-ink-2 transition-colors hover:border-ink-3 hover:text-ink;
+  }
+  .chip[aria-pressed='true'] {
+    @apply border-transparent bg-ink text-surface hover:text-surface;
   }
 
   /* Xəbərdarlıq qutusu */
   .alert {
-    @apply rounded-[7px] border border-transparent px-3.5 py-[11px] text-sm;
+    @apply flex items-start gap-2.5 rounded-card border px-3.5 py-3 text-[14px];
   }
   .alert-error {
-    @apply bg-danger-soft text-danger;
+    @apply border-danger/25 bg-danger-soft text-danger;
   }
   .alert-info {
-    @apply border-line bg-info-soft text-ink;
+    @apply border-accent/20 bg-accent-soft text-accent-ink;
   }
+  .alert-warning {
+    @apply border-warning/25 bg-warning-soft text-warning;
+  }
+
+  /* Klaviatura düyməsi: <kbd>Ctrl</kbd> */
+  .kbd {
+    @apply inline-grid h-5 min-w-5 place-items-center rounded-[5px] border border-b-2 border-line-strong bg-surface px-1 font-sans text-[11px] font-medium text-ink-2;
+  }
+
+  /* Yüklənmə yeri tutucusu */
+  .skeleton {
+    @apply animate-shimmer rounded-[6px] bg-surface-3;
+  }
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line-strong) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
