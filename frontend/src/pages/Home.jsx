@@ -82,9 +82,8 @@ function HomeSkeleton() {
 function Step({ number, done, title, text, action }) {
   return (
     <li
-      className={`grid content-start gap-3 rounded-card border p-4 transition-colors ${
-        done ? 'border-transparent bg-surface-2' : 'border-line bg-surface'
-      }`}
+      className={`grid content-start gap-3 rounded-card border p-4 transition-colors ${done ? 'border-transparent bg-surface-2' : 'border-line bg-surface'
+        }`}
     >
       <div className="flex items-center gap-2.5">
         {done ? (

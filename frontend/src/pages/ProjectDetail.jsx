@@ -91,9 +91,8 @@ function Menu({ label, items, icon = 'more', align = 'right', buttonClassName = 
           id={menuId}
           role="menu"
           aria-label={label}
-          className={`absolute top-[calc(100%+6px)] z-30 grid min-w-50 animate-pop gap-px rounded-card border border-line bg-surface p-1 shadow-pop ${
-            align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
-          }`}
+          className={`absolute top-[calc(100%+6px)] z-30 grid min-w-50 animate-pop gap-px rounded-card border border-line bg-surface p-1 shadow-pop ${align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
+            }`}
         >
           {visible.map((item, i) =>
             item.divider ? (
@@ -104,11 +103,10 @@ function Menu({ label, items, icon = 'more', align = 'right', buttonClassName = 
                 type="button"
                 role="menuitem"
                 disabled={item.disabled}
-                className={`flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-left text-[14px] outline-none disabled:opacity-45 ${
-                  item.danger
+                className={`flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-left text-[14px] outline-none disabled:opacity-45 ${item.danger
                     ? 'text-danger hover:bg-danger-soft focus-visible:bg-danger-soft'
                     : 'text-ink hover:bg-surface-3 focus-visible:bg-surface-3'
-                }`}
+                  }`}
                 onClick={() => {
                   setOpen(false)
                   item.onSelect?.()
@@ -142,9 +140,8 @@ function StatsStrip({ projectId }) {
           <div key={item.label} className="grid gap-0.5">
             <dt className="text-[12.5px] text-ink-3">{item.label}</dt>
             <dd
-              className={`m-0 font-display text-[22px] leading-tight font-bold tracking-[-0.02em] tabular-nums ${
-                item.danger ? 'text-danger' : ''
-              }`}
+              className={`m-0 font-display text-[22px] leading-tight font-bold tracking-[-0.02em] tabular-nums ${item.danger ? 'text-danger' : ''
+                }`}
             >
               {item.value}
             </dd>

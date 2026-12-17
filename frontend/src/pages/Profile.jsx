@@ -178,7 +178,7 @@ export default function Profile() {
   async function handleLogoutAll() {
     await logoutAll()
       .unwrap()
-      .catch(() => {})
+      .catch(() => { })
     navigate('/login', { replace: true })
   }
 

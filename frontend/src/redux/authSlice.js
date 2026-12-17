@@ -12,36 +12,36 @@
  *   'authenticated' — daxil olub
  *   'guest'         — daxil olmayıb
  */
-import { createSlice } from '@reduxjs/toolkit'
+import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   user: null,
   accessToken: null,
-  status: 'checking',
-}
+  status: "checking",
+};
 
 const authSlice = createSlice({
-  name: 'auth',
+  name: "auth",
   initialState,
   reducers: {
     setCredentials(state, { payload }) {
-      if (payload.user) state.user = payload.user
-      if (payload.accessToken) state.accessToken = payload.accessToken
-      state.status = 'authenticated'
+      if (payload.user) state.user = payload.user;
+      if (payload.accessToken) state.accessToken = payload.accessToken;
+      state.status = "authenticated";
     },
     userUpdated(state, { payload }) {
-      if (state.user) state.user = { ...state.user, ...payload }
+      if (state.user) state.user = { ...state.user, ...payload };
     },
     loggedOut() {
-      return { ...initialState, status: 'guest' }
+      return { ...initialState, status: "guest" };
     },
   },
-})
+});
 
-export const { setCredentials, userUpdated, loggedOut } = authSlice.actions
-export default authSlice.reducer
+export const { setCredentials, userUpdated, loggedOut } = authSlice.actions;
+export default authSlice.reducer;
 
 // Selector-lar
-export const selectCurrentUser = (state) => state.auth.user
-export const selectAuthStatus = (state) => state.auth.status
-export const selectIsAdmin = (state) => state.auth.user?.role === 'admin'
+export const selectCurrentUser = (state) => state.auth.user;
+export const selectAuthStatus = (state) => state.auth.status;
+export const selectIsAdmin = (state) => state.auth.user?.role === "admin";

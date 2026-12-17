@@ -209,9 +209,8 @@ export default function Projects() {
 
       {projects.length > 0 && (
         <div
-          className={`grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3 transition-opacity ${
-            isFetching && !isLoading ? 'opacity-60' : ''
-          }`}
+          className={`grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3 transition-opacity ${isFetching && !isLoading ? 'opacity-60' : ''
+            }`}
         >
           {projects.map((p) => (
             <ProjectCard key={p._id} project={p} currentUserId={user?._id} />

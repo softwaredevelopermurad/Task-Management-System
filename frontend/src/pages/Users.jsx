@@ -46,9 +46,8 @@ function Switch({ checked, disabled, onChange, label }) {
         className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? 'bg-success' : 'bg-line-strong'}`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-card transition-transform ${
-            checked ? 'translate-x-4' : ''
-          }`}
+          className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-card transition-transform ${checked ? 'translate-x-4' : ''
+            }`}
         />
       </span>
       <span className={checked ? 'text-ink' : 'text-ink-3'}>{checked ? 'Aktiv' : 'Deaktiv'}</span>
