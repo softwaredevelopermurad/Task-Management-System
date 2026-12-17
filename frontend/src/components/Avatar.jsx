@@ -28,9 +28,8 @@ function colorFor(text = '') {
 export default function Avatar({ name, size = 32, title, ring = false }) {
   return (
     <span
-      className={`inline-grid shrink-0 place-items-center rounded-full font-semibold text-white select-none ${
-        ring ? 'ring-2 ring-surface' : ''
-      }`}
+      className={`inline-grid shrink-0 place-items-center rounded-full font-semibold text-white select-none ${ring ? 'ring-2 ring-surface' : ''
+        }`}
       style={{
         width: size,
         height: size,

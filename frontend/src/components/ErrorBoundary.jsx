@@ -22,9 +22,8 @@ function ErrorScreen({ isChunkError, compact }) {
     <div className={`grid place-items-center p-6 ${compact ? 'min-h-[70vh]' : 'min-h-dvh bg-paper'}`} role="alert">
       <div className="grid max-w-105 justify-items-center gap-3 text-center">
         <span
-          className={`mb-1 grid size-14 place-items-center rounded-full ${
-            isChunkError ? 'bg-accent-soft text-accent' : 'bg-danger-soft text-danger'
-          }`}
+          className={`mb-1 grid size-14 place-items-center rounded-full ${isChunkError ? 'bg-accent-soft text-accent' : 'bg-danger-soft text-danger'
+            }`}
         >
           <Icon name={isChunkError ? 'refresh' : 'alert'} size={26} />
         </span>

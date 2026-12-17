@@ -26,10 +26,9 @@ const NAV = [
 const SIDEBAR_PROJECTS = 7
 
 const navLinkClass = ({ isActive }) =>
-  `group flex min-h-9 items-center gap-2.5 rounded-control px-2.5 text-[14px] font-medium no-underline transition-colors hover:no-underline ${
-    isActive
-      ? 'bg-surface text-ink shadow-card ring-1 ring-line'
-      : 'text-ink-2 hover:bg-surface-3 hover:text-ink'
+  `group flex min-h-9 items-center gap-2.5 rounded-control px-2.5 text-[14px] font-medium no-underline transition-colors hover:no-underline ${isActive
+    ? 'bg-surface text-ink shadow-card ring-1 ring-line'
+    : 'text-ink-2 hover:bg-surface-3 hover:text-ink'
   }`
 
 function SidebarGroup({ label, action, children }) {
@@ -72,7 +71,7 @@ export default function Layout() {
   async function handleLogout() {
     await logout()
       .unwrap()
-      .catch(() => {}) // server cavab verməsə də lokal çıxış olur
+      .catch(() => { }) // server cavab verməsə də lokal çıxış olur
     navigate('/login', { replace: true })
   }
 
@@ -101,9 +100,8 @@ export default function Layout() {
 
       {/* Sol menyu */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[min(292px,86vw)] flex-col bg-paper shadow-pop transition-transform duration-200 ease-out min-[900px]:sticky min-[900px]:top-0 min-[900px]:z-auto min-[900px]:h-dvh min-[900px]:w-auto min-[900px]:translate-x-0 min-[900px]:shadow-none ${
-          menuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(292px,86vw)] flex-col bg-paper shadow-pop transition-transform duration-200 ease-out min-[900px]:sticky min-[900px]:top-0 min-[900px]:z-auto min-[900px]:h-dvh min-[900px]:w-auto min-[900px]:translate-x-0 min-[900px]:shadow-none ${menuOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
         aria-label="Əsas menyu"
       >
         <div className="flex h-16 shrink-0 items-center justify-between px-5">
@@ -186,8 +184,7 @@ export default function Layout() {
               to="/profile"
               onClick={closeMenu}
               className={({ isActive }) =>
-                `flex min-w-0 flex-1 items-center gap-2.5 rounded-control p-1.5 no-underline hover:no-underline ${
-                  isActive ? 'bg-surface shadow-card ring-1 ring-line' : 'hover:bg-surface-3'
+                `flex min-w-0 flex-1 items-center gap-2.5 rounded-control p-1.5 no-underline hover:no-underline ${isActive ? 'bg-surface shadow-card ring-1 ring-line' : 'hover:bg-surface-3'
                 }`
               }
             >

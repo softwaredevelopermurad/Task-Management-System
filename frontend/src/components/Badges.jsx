@@ -62,9 +62,8 @@ export function DueDate({ due, icon = false }) {
   const urgent = due.tone === 'danger' || due.tone === 'warning'
   return (
     <span
-      className={`inline-flex items-center gap-1 text-[12.5px] font-medium whitespace-nowrap ${
-        DUE_TONE_STYLES[due.tone] ?? DUE_TONE_STYLES.default
-      }`}
+      className={`inline-flex items-center gap-1 text-[12.5px] font-medium whitespace-nowrap ${DUE_TONE_STYLES[due.tone] ?? DUE_TONE_STYLES.default
+        }`}
     >
       {(icon || urgent) && <Icon name={due.tone === 'danger' ? 'alert' : 'calendar'} size={13} stroke={2} />}
       {due.text}
@@ -83,9 +82,8 @@ export function Tag({ children }) {
 export function Count({ children, tone = 'neutral' }) {
   return (
     <span
-      className={`inline-grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11.5px] font-semibold tabular-nums ${
-        tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-surface-3 text-ink-2'
-      }`}
+      className={`inline-grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11.5px] font-semibold tabular-nums ${tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-surface-3 text-ink-2'
+        }`}
     >
       {children}
     </span>
@@ -129,9 +127,8 @@ export function FlowBar({ counts = {}, height = 10, label = 'Mərhələlər üzr
           return (
             <span
               key={s.value}
-              className={`h-full rounded-[3px] transition-[flex-grow] duration-500 first:rounded-l-full last:rounded-r-full ${
-                statusStyle(s.value).dot
-              }`}
+              className={`h-full rounded-[3px] transition-[flex-grow] duration-500 first:rounded-l-full last:rounded-r-full ${statusStyle(s.value).dot
+                }`}
               style={{ flexGrow: n, flexBasis: 0, minWidth: 6 }}
             />
           )

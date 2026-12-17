@@ -43,9 +43,8 @@ export default function KanbanBoard({ tasks, canDrag, canCreate, onOpen, onStatu
           <section
             key={value}
             data-status={value}
-            className={`flex min-h-80 snap-start flex-col rounded-panel border transition-colors duration-150 ${
-              isOver ? `${theme.over} border-dashed` : 'border-transparent bg-surface-2'
-            }`}
+            className={`flex min-h-80 snap-start flex-col rounded-panel border transition-colors duration-150 ${isOver ? `${theme.over} border-dashed` : 'border-transparent bg-surface-2'
+              }`}
             onDragOver={(e) => {
               if (!dragging) return
               e.preventDefault()

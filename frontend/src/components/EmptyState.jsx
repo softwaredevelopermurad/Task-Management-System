@@ -8,9 +8,8 @@ export default function EmptyState({ icon = 'inbox', title, text, action, compac
   return (
     <div className={`grid justify-items-center gap-1.5 text-center ${compact ? 'px-4 py-7' : 'px-5 py-14'}`}>
       <span
-        className={`mb-2 grid place-items-center rounded-full border border-dashed border-line-strong text-ink-3 ${
-          compact ? 'size-11' : 'size-14'
-        }`}
+        className={`mb-2 grid place-items-center rounded-full border border-dashed border-line-strong text-ink-3 ${compact ? 'size-11' : 'size-14'
+          }`}
       >
         <Icon name={icon} size={compact ? 20 : 24} />
       </span>
