@@ -1,6 +1,8 @@
 /**
  * components/ConfirmDialog.jsx — "Əminsiniz?" pəncərəsi
+ * danger=true olanda xəbərdarlıq ikonu və qırmızı düymə göstərilir.
  */
+import Icon from './Icon'
 import Modal from './Modal'
 import { Spinner } from './Spinner'
 
@@ -38,7 +40,14 @@ export default function ConfirmDialog({
         </>
       }
     >
-      <p className="text-ink-2">{message}</p>
+      <div className="flex items-start gap-3.5">
+        {danger && (
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
+            <Icon name="alert" size={20} />
+          </span>
+        )}
+        <p className="pt-0.5 text-ink-2">{message}</p>
+      </div>
     </Modal>
   )
 }

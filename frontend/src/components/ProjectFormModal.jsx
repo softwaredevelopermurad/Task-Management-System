@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { useCreateProjectMutation, useUpdateProjectMutation } from '../api/projectsApi'
 import { useToast } from '../hooks/useToast'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
+import { ProjectMark } from './Avatar'
+import Icon from './Icon'
 import Modal from './Modal'
 import { Spinner } from './Spinner'
 
@@ -44,38 +46,57 @@ function ProjectForm({ project, onDone, onCancel }) {
   const nameError = localError || fieldErrors.name
 
   return (
-    <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
-      {generalError && <div className="alert alert-error">{generalError}</div>}
+    <form className="grid gap-5" onSubmit={handleSubmit} noValidate>
+      {generalError && (
+        <div className="alert alert-error">
+          <Icon name="alert" size={17} className="mt-px" />
+          {generalError}
+        </div>
+      )}
+
+      <div className="flex items-end gap-3">
+        {/* Nişan addan yaranır — yazdıqca necə görünəcəyini göstəririk */}
+        <ProjectMark name={name.trim() || '?'} size={40} />
+        <label className="field flex-1">
+          <span>Layihənin adı</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={100}
+            autoFocus
+            data-autofocus
+            aria-invalid={Boolean(nameError)}
+            placeholder="Məs.: Mobil tətbiq v2"
+          />
+        </label>
+      </div>
+      {nameError && (
+        <small className="field-error -mt-3">
+          <Icon name="alert" size={13} /> {nameError}
+        </small>
+      )}
+
       <label className="field">
-        <span>Layihənin adı *</span>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={100}
-          autoFocus
-          aria-invalid={Boolean(nameError)}
-          placeholder="Məs.: Mobil tətbiq v2"
-        />
-        {nameError && <small className="field-error">{nameError}</small>}
-      </label>
-      <label className="field">
-        <span>Təsvir</span>
+        <span>
+          Təsvir <span className="font-normal text-ink-3">— istəyə bağlı</span>
+        </span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={4}
           maxLength={2000}
-          placeholder="Layihənin məqsədi, əsas qeydlər…"
+          placeholder="Layihənin məqsədi, son tarix, vacib linklər…"
         />
         {fieldErrors.description && <small className="field-error">{fieldErrors.description}</small>}
       </label>
-      <div className="mt-1 flex justify-end gap-2.5">
+
+      <div className="-mx-5 -mb-5 flex justify-end gap-2 border-t border-line bg-surface-2 px-5 py-3">
         <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={isLoading}>
           Ləğv et
         </button>
         <button type="submit" className="btn btn-primary" disabled={isLoading}>
           {isLoading && <Spinner size={14} />}
-          {isEdit ? 'Yadda saxla' : 'Yarat'}
+          {isEdit ? 'Yadda saxla' : 'Layihəni yarat'}
         </button>
       </div>
     </form>

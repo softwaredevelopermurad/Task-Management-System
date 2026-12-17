@@ -1,24 +1,34 @@
 /**
  * pages/Register.jsx — qeydiyyat
  * Şifrə qaydaları backend ilə eynidir: 8–72 simvol, ən azı bir hərf və bir rəqəm.
+ * Qaydalar yazdıqca canlı yoxlanılır — istifadəçi göndərməzdən əvvəl görür.
  */
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useRegisterMutation } from '../api/authApi'
-import AuthCard from '../components/AuthCard'
+import AuthCard, { PasswordInput, PasswordRules } from '../components/AuthCard'
+import Icon from '../components/Icon'
 import { Spinner } from '../components/Spinner'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { PASSWORD_RULES } from '../utils/constants'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
 
 function validate({ name, email, password, confirm }) {
   const errors = {}
   if (name.trim().length < 2) errors.name = 'Ad ən azı 2 simvol olmalıdır'
-  if (!/^\S+@\S+\.\S+$/.test(email.trim())) errors.email = 'Düzgün e-poçt daxil edin'
-  if (password.length < 8) errors.password = 'Şifrə ən azı 8 simvol olmalıdır'
-  else if (!/[A-Za-z]/.test(password) || !/\d/.test(password))
-    errors.password = 'Şifrədə ən azı bir hərf və bir rəqəm olmalıdır'
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) errors.email = 'E-poçtu tam yazın, məs.: ad@sirket.az'
+  if (!PASSWORD_RULES.every((r) => r.test(password))) errors.password = 'Şifrə aşağıdakı tələblərə cavab vermir'
   if (confirm !== password) errors.confirm = 'Şifrələr eyni deyil'
   return errors
+}
+
+function FieldError({ children }) {
+  if (!children) return null
+  return (
+    <small className="field-error">
+      <Icon name="alert" size={13} /> {children}
+    </small>
+  )
 }
 
 export default function Register() {
@@ -28,7 +38,10 @@ export default function Register() {
   const [register, { isLoading, error }] = useRegisterMutation()
   const navigate = useNavigate()
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
+  const set = (field) => (e) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }))
+    if (errors[field]) setErrors(({ [field]: _removed, ...rest }) => rest)
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -47,6 +60,7 @@ export default function Register() {
   const serverFieldErrors = getFieldErrors(error)
   const fieldError = (f) => errors[f] || serverFieldErrors[f]
   const generalError = error && !Object.keys(serverFieldErrors).length ? getErrorMessage(error) : ''
+  const confirmMatches = form.confirm && form.confirm === form.password
 
   return (
     <AuthCard
@@ -58,48 +72,71 @@ export default function Register() {
         </>
       }
     >
-      {generalError && <div className="alert alert-error">{generalError}</div>}
-
-      <form className="mt-1 grid gap-4" onSubmit={handleSubmit} noValidate>
+      <form className="grid gap-3.5" onSubmit={handleSubmit} noValidate>
+        {generalError && (
+          <div className="alert alert-error" role="alert">
+            <Icon name="alert" size={17} className="mt-px" />
+            {generalError}
+          </div>
+        )}
         <label className="field">
           <span>Ad, soyad</span>
-          <input value={form.name} onChange={set('name')} autoComplete="name" maxLength={50} autoFocus />
-          {fieldError('name') && <small className="field-error">{fieldError('name')}</small>}
+          <input
+            value={form.name}
+            onChange={set('name')}
+            autoComplete="name"
+            maxLength={50}
+            autoFocus
+            aria-invalid={Boolean(fieldError('name'))}
+          />
+          <FieldError>{fieldError('name')}</FieldError>
         </label>
         <label className="field">
           <span>E-poçt</span>
-          <input type="email" value={form.email} onChange={set('email')} autoComplete="email" />
-          {fieldError('email') && <small className="field-error">{fieldError('email')}</small>}
+          <input
+            type="email"
+            value={form.email}
+            onChange={set('email')}
+            autoComplete="email"
+            placeholder="ad@sirket.az"
+            aria-invalid={Boolean(fieldError('email'))}
+          />
+          <FieldError>{fieldError('email')}</FieldError>
         </label>
         <label className="field">
           <span>Şifrə</span>
-          <input
-            type="password"
+          <PasswordInput
             value={form.password}
             onChange={set('password')}
             autoComplete="new-password"
             maxLength={72}
+            aria-invalid={Boolean(fieldError('password'))}
           />
-          {fieldError('password') ? (
-            <small className="field-error">{fieldError('password')}</small>
-          ) : (
-            <small className="hint">Ən azı 8 simvol, bir hərf və bir rəqəm</small>
-          )}
+          <PasswordRules password={form.password} />
+          {serverFieldErrors.password && <FieldError>{serverFieldErrors.password}</FieldError>}
         </label>
         <label className="field">
           <span>Şifrəni təkrarlayın</span>
-          <input
-            type="password"
+          <PasswordInput
             value={form.confirm}
             onChange={set('confirm')}
             autoComplete="new-password"
             maxLength={72}
+            aria-invalid={Boolean(fieldError('confirm'))}
           />
-          {fieldError('confirm') && <small className="field-error">{fieldError('confirm')}</small>}
+          {fieldError('confirm') ? (
+            <FieldError>{fieldError('confirm')}</FieldError>
+          ) : (
+            confirmMatches && (
+              <small className="inline-flex items-center gap-1 text-[12.5px] text-success">
+                <Icon name="checkCircle" size={13} stroke={2} /> Şifrələr eynidir
+              </small>
+            )
+          )}
         </label>
-        <button type="submit" className="btn btn-primary btn-block" disabled={isLoading}>
+        <button type="submit" className="btn btn-primary btn-lg btn-block mt-2" disabled={isLoading}>
           {isLoading && <Spinner size={16} />}
-          Qeydiyyatdan keç
+          Hesab yarat
         </button>
       </form>
     </AuthCard>

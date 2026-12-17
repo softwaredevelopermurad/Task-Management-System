@@ -19,20 +19,26 @@ const CHUNK_ERROR = /dynamically imported module|Importing a module script faile
 
 function ErrorScreen({ isChunkError, compact }) {
   return (
-    <div className={`grid place-items-center p-6 ${compact ? 'min-h-[70vh]' : 'min-h-screen'}`} role="alert">
-      <div className="grid max-w-[440px] justify-items-center gap-3 text-center">
-        <span className="grid size-[60px] place-items-center rounded-2xl bg-danger-soft text-danger">
-          <Icon name="alert" size={28} />
+    <div className={`grid place-items-center p-6 ${compact ? 'min-h-[70vh]' : 'min-h-dvh bg-paper'}`} role="alert">
+      <div className="grid max-w-105 justify-items-center gap-3 text-center">
+        <span
+          className={`mb-1 grid size-14 place-items-center rounded-full ${
+            isChunkError ? 'bg-accent-soft text-accent' : 'bg-danger-soft text-danger'
+          }`}
+        >
+          <Icon name={isChunkError ? 'refresh' : 'alert'} size={26} />
         </span>
-        <h1 className="text-2xl font-semibold">{isChunkError ? 'Tətbiq yeniləndi' : 'Nə isə səhv getdi'}</h1>
+        <h1 className="text-[24px] font-bold tracking-[-0.02em]">
+          {isChunkError ? 'Tətbiqin yeni versiyası var' : 'Bu səhifə açılmadı'}
+        </h1>
         <p className="text-ink-2">
           {isChunkError
-            ? 'Tətbiqin yeni versiyası var. Davam etmək üçün səhifəni yeniləyin.'
+            ? 'Davam etmək üçün səhifəni yeniləyin. Məlumatlarınız serverdə qorunur.'
             : 'Gözlənilməz xəta baş verdi. Səhifəni yeniləyin — məlumatlarınız serverdə qorunur.'}
         </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
-            Yenidən yüklə
+            <Icon name="refresh" size={16} /> Səhifəni yenilə
           </button>
           <Link to="/" className="btn btn-ghost">
             Ana səhifə

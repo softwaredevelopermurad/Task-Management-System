@@ -1,11 +1,12 @@
 /**
  * pages/ProjectDetail.jsx
  * ------------------------------------------------------------
- * Layihə səhifəsi: başlıq + statistika, Kanban lövhəsi (filtrlərlə),
- * üzvlər paneli, layihə ayarları (redaktə, arxiv, silmə).
+ * Layihə səhifəsi: başlıq + axın zolağı, Kanban lövhəsi (filtrlərlə),
+ * üzvlər. Nadir istifadə olunan əməliyyatlar (redaktə, arxiv, silmə)
+ * "⋯" menyusundadır — əsas düymə yalnız "Tapşırıq əlavə et"dir.
  */
-import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   useDeleteProjectMutation,
   useGetProjectQuery,
@@ -13,16 +14,16 @@ import {
   useUpdateProjectMutation,
 } from '../api/projectsApi'
 import { useGetTasksQuery, useUpdateTaskMutation } from '../api/tasksApi'
-import { ProgressBar, RoleBadge } from '../components/Badges'
+import Avatar, { ProjectMark } from '../components/Avatar'
+import { FlowBar, ProgressBar, RoleBadge } from '../components/Badges'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
 import KanbanBoard from '../components/KanbanBoard'
 import MembersPanel from '../components/MembersPanel'
-import { Page, PageHeader, Toolbar } from '../components/Page'
+import { Page, PageHeader, Tabs, Toolbar } from '../components/Page'
 import ProjectFormModal from '../components/ProjectFormModal'
 import SearchInput from '../components/SearchInput'
-import Segmented from '../components/Segmented'
-import { PageLoader } from '../components/Spinner'
+import { Skeleton } from '../components/Spinner'
 import TaskCreateModal from '../components/TaskCreateModal'
 import TaskDetailModal from '../components/TaskDetailModal'
 import { useAuth } from '../hooks/useAuth'
@@ -32,33 +33,171 @@ import { useToast } from '../hooks/useToast'
 import { BOARD_LIMIT, MANAGE_ROLES, TASK_PRIORITIES } from '../utils/constants'
 import { getErrorMessage } from '../utils/errors'
 
-const VIEWS = [
-  { value: 'board', label: 'Lövhə', icon: 'board' },
-  { value: 'members', label: 'Üzvlər', icon: 'users' },
-]
+/** "⋯" əməliyyatlar menyusu. Klaviatura: ↑ ↓ gəzir, Esc bağlayır və fokusu düyməyə qaytarır */
+function Menu({ label, items, icon = 'more', align = 'right', buttonClassName = 'btn btn-ghost px-2.5' }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef(null)
+  const buttonRef = useRef(null)
+  const menuId = useId()
+  const visible = items.filter(Boolean)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (e) => {
+      if (!rootRef.current?.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    rootRef.current?.querySelector('[role="menuitem"]:not(:disabled)')?.focus()
+    return () => document.removeEventListener('pointerdown', onPointer)
+  }, [open])
+
+  function onKeyDown(e) {
+    if (!open) return
+    const nodes = [...rootRef.current.querySelectorAll('[role="menuitem"]:not(:disabled)')]
+    const index = nodes.indexOf(document.activeElement)
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      setOpen(false)
+      buttonRef.current?.focus()
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      nodes[(index + 1) % nodes.length]?.focus()
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      nodes[(index - 1 + nodes.length) % nodes.length]?.focus()
+    } else if (e.key === 'Tab') {
+      setOpen(false)
+    }
+  }
+
+  return (
+    <div ref={rootRef} className="relative" onKeyDown={onKeyDown}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={buttonClassName}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Icon name={icon} size={18} />
+      </button>
+
+      {open && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label={label}
+          className={`absolute top-[calc(100%+6px)] z-30 grid min-w-50 animate-pop gap-px rounded-card border border-line bg-surface p-1 shadow-pop ${
+            align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
+          }`}
+        >
+          {visible.map((item, i) =>
+            item.divider ? (
+              <span key={`d${i}`} className="my-1 h-px bg-line" role="separator" />
+            ) : (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                disabled={item.disabled}
+                className={`flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-left text-[14px] outline-none disabled:opacity-45 ${
+                  item.danger
+                    ? 'text-danger hover:bg-danger-soft focus-visible:bg-danger-soft'
+                    : 'text-ink hover:bg-surface-3 focus-visible:bg-surface-3'
+                }`}
+                onClick={() => {
+                  setOpen(false)
+                  item.onSelect?.()
+                }}
+              >
+                {item.icon && <Icon name={item.icon} size={16} className={item.danger ? '' : 'text-ink-2'} />}
+                {item.label}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 function StatsStrip({ projectId }) {
   const { data } = useGetProjectStatsQuery(projectId)
-  if (!data) return null
+  if (!data) return <Skeleton className="h-19 w-full rounded-panel" />
 
   const items = [
-    { label: 'Cəmi', value: data.total },
+    { label: 'Tapşırıq', value: data.total },
     { label: 'Tamamlanıb', value: `${data.completionRate}%` },
     { label: 'Gecikən', value: data.overdue, danger: data.overdue > 0 },
   ]
 
   return (
-    <div className="flex flex-wrap items-center gap-x-8 gap-y-3.5 rounded-[10px] border border-line bg-surface px-5 py-3.5">
-      {items.map((item) => (
-        <div key={item.label} className={`grid ${item.danger ? 'text-danger' : ''}`}>
-          <span className="text-[13px] text-ink-2">{item.label}</span>
-          <strong className="text-xl leading-tight font-semibold">{item.value}</strong>
-        </div>
-      ))}
-      <div className="flex-[1_1_200px]">
+    <div className="grid items-center gap-x-8 gap-y-4 rounded-panel bg-surface-2 px-5 py-4 md:grid-cols-[auto_minmax(0,1fr)]">
+      <dl className="m-0 flex gap-8">
+        {items.map((item) => (
+          <div key={item.label} className="grid gap-0.5">
+            <dt className="text-[12.5px] text-ink-3">{item.label}</dt>
+            <dd
+              className={`m-0 font-display text-[22px] leading-tight font-bold tracking-[-0.02em] tabular-nums ${
+                item.danger ? 'text-danger' : ''
+              }`}
+            >
+              {item.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {/* byStatus varsa — mərhələlər üzrə bölgü, yoxdursa — sadə progress */}
+      {data.byStatus ? (
+        <FlowBar counts={data.byStatus} height={10} label="Layihənin mərhələlər üzrə bölgüsü" />
+      ) : (
         <ProgressBar percent={data.completionRate} label={`${data.completionRate}% tamamlanıb`} />
-      </div>
+      )}
     </div>
+  )
+}
+
+function MemberStack({ members, onClick }) {
+  const shown = members.slice(0, 4)
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-2 rounded-full py-0.5 pr-2 text-[13px] text-ink-2 hover:text-ink"
+      title="Üzvlərə bax"
+    >
+      <span className="flex -space-x-1.5">
+        {shown.map((m) => (
+          <Avatar key={m.user._id} name={m.user.name} size={24} ring />
+        ))}
+      </span>
+      {members.length} üzv
+    </button>
+  )
+}
+
+function DetailSkeleton() {
+  return (
+    <Page width="wide">
+      <Skeleton className="h-4 w-40" />
+      <div className="flex items-center gap-3.5">
+        <Skeleton className="size-11 rounded-xl" />
+        <div className="grid flex-1 gap-2">
+          <Skeleton className="h-7 w-72" />
+          <Skeleton className="h-4 w-56" />
+        </div>
+      </div>
+      <Skeleton className="h-19 w-full rounded-panel" />
+      <div className="grid gap-3 md:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-80 rounded-panel" />
+        ))}
+      </div>
+    </Page>
   )
 }
 
@@ -101,11 +240,14 @@ export default function ProjectDetail() {
   const [createStatus, setCreateStatus] = useState(null)
   const [editOpen, setEditOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [view, setView] = useState('board')
+  // ?tab=members — ana səhifədəki "Komandanı dəvət edin" addımı birbaşa Üzvlər bölməsini açır
+  const [searchParams] = useSearchParams()
+  const [view, setView] = useState(searchParams.get('tab') === 'members' ? 'members' : 'board')
 
   const canManage = MANAGE_ROLES.includes(myRole)
   const isOwner = myRole === 'owner' || myRole === 'admin'
   const archived = project?.status === 'archived'
+  const hasFilters = Boolean(debouncedSearch || priority || onlyMine)
 
   // Kartı kim sürüşdürə bilər: owner/manager/admin və ya tapşırığı yaradan / icraçısı
   const canDrag = useMemo(
@@ -118,14 +260,17 @@ export default function ProjectDetail() {
     [archived, canManage, user?._id],
   )
 
-  if (isLoading) return <PageLoader />
+  if (isLoading) return <DetailSkeleton />
   if (isError) {
     return (
       <Page>
-        <div className="alert alert-error">{getErrorMessage(error, 'Layihə tapılmadı.')}</div>
+        <div className="alert alert-error">
+          <Icon name="alert" size={17} className="mt-px" />
+          {getErrorMessage(error, 'Layihə tapılmadı. Silinmiş və ya sizə giriş verilməmiş ola bilər.')}
+        </div>
         <div>
           <Link to="/projects" className="btn btn-ghost">
-            <Icon name="chevronLeft" size={16} /> Layihələrə qayıt
+            <Icon name="arrowLeft" size={16} /> Layihələrə qayıt
           </Link>
         </div>
       </Page>
@@ -160,87 +305,142 @@ export default function ProjectDetail() {
     }
   }
 
+  function clearFilters() {
+    setSearch('')
+    setPriority('')
+    setOnlyMine(false)
+  }
+
   const tasks = taskData?.tasks ?? []
   const total = taskData?.meta?.total ?? 0
 
+  const menuItems = [
+    canManage && { label: 'Layihəni redaktə et', icon: 'edit', onSelect: () => setEditOpen(true) },
+    canManage && {
+      label: archived ? 'Arxivdən çıxar' : 'Arxivlə',
+      icon: archived ? 'unarchive' : 'archive',
+      disabled: archiving,
+      onSelect: toggleArchive,
+    },
+    isOwner && canManage && { divider: true },
+    isOwner && { label: 'Layihəni sil', icon: 'trash', danger: true, onSelect: () => setConfirmDelete(true) },
+  ].filter(Boolean)
+
   return (
     <Page width="wide">
-      <nav className="-mb-2 flex items-center gap-1.5 text-[13.5px] text-ink-3" aria-label="Yol">
-        <Link to="/projects" className="text-ink-2">
+      <nav className="-mb-3 flex items-center gap-1 text-[13px] text-ink-3" aria-label="Yol">
+        <Link to="/projects" className="text-ink-2 hover:text-ink">
           Layihələr
         </Link>
         <Icon name="chevronRight" size={14} />
-        <span className="truncate">{project.name}</span>
+        <span className="truncate" aria-current="page">
+          {project.name}
+        </span>
       </nav>
 
       <PageHeader
-        title={
+        leading={<ProjectMark name={project.name} size={44} />}
+        title={project.name}
+        meta={
           <>
-            {project.name} <RoleBadge role={myRole} />
-            {archived && <span className="badge">Arxivdə</span>}
+            <RoleBadge role={myRole} />
+            {archived && (
+              <span className="badge bg-warning-soft text-warning">
+                <Icon name="archive" size={13} /> Arxivdə
+              </span>
+            )}
+            <MemberStack members={project.members} onClick={() => setView('members')} />
           </>
         }
         subtitle={project.description}
         actions={
           <>
-            {canManage && (
-              <>
-                <button type="button" className="btn btn-ghost" onClick={() => setEditOpen(true)}>
-                  <Icon name="edit" size={16} /> Redaktə
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={toggleArchive} disabled={archiving}>
-                  <Icon name="archive" size={16} /> {archived ? 'Arxivdən çıxar' : 'Arxivlə'}
-                </button>
-              </>
-            )}
-            {isOwner && (
-              <button type="button" className="btn btn-ghost text-danger" onClick={() => setConfirmDelete(true)}>
-                <Icon name="trash" size={16} /> Sil
-              </button>
-            )}
             {!archived && (
               <button type="button" className="btn btn-primary" onClick={() => setCreateStatus('todo')}>
-                <Icon name="plus" size={16} /> Tapşırıq
+                <Icon name="plus" size={16} /> Tapşırıq əlavə et
               </button>
             )}
+            {menuItems.length > 0 && <Menu label="Layihə əməliyyatları" items={menuItems} />}
           </>
         }
       />
 
+      {archived && (
+        <div className="alert alert-warning items-center">
+          <Icon name="archive" size={17} />
+          <span className="flex-1">Layihə arxivdədir: tapşırıqlara baxmaq olar, dəyişmək olmaz.</span>
+          {canManage && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={toggleArchive} disabled={archiving}>
+              Arxivdən çıxar
+            </button>
+          )}
+        </div>
+      )}
+
       <StatsStrip projectId={projectId} />
 
-      <Toolbar>
-        <SearchInput value={search} onChange={setSearch} placeholder="Tapşırıq axtar…" />
-        <select
-          value={priority}
-          onChange={(e) => setPriority(e.target.value)}
-          aria-label="Prioritet"
-          className="w-auto min-w-[150px]"
-        >
-          <option value="">Bütün prioritetlər</option>
-          {TASK_PRIORITIES.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-        <label className="inline-flex items-center gap-2 text-sm whitespace-nowrap">
-          <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />
-          Yalnız mənimkilər
-        </label>
-        <Segmented label="Görünüş" options={VIEWS} value={view} onChange={setView} />
-      </Toolbar>
+      <Tabs
+        label="Layihə bölmələri"
+        value={view}
+        onChange={setView}
+        items={[
+          { value: 'board', label: 'Lövhə', icon: 'board' },
+          { value: 'members', label: 'Üzvlər', icon: 'users', count: project.members.length },
+        ]}
+      />
 
       {view === 'board' && (
         <>
-          {tasksError && <div className="alert alert-error">Tapşırıqlar yüklənmədi.</div>}
-          {total > BOARD_LIMIT && (
-            <div className="alert alert-info">
-              Lövhədə ilk {BOARD_LIMIT} tapşırıq göstərilir ({total} var). Hamısını görmək üçün{' '}
-              <Link to={`/tasks?project=${projectId}&assignee=all`}>siyahı görünüşünə</Link> keçin.
+          <Toolbar>
+            <SearchInput value={search} onChange={setSearch} placeholder="Lövhədə axtar" />
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              aria-label="Prioritet"
+              className="w-auto min-w-40"
+            >
+              <option value="">Bütün prioritetlər</option>
+              {TASK_PRIORITIES.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="chip min-h-10" aria-pressed={onlyMine} onClick={() => setOnlyMine((v) => !v)}>
+              <Icon name="user" size={15} /> Yalnız mənimkilər
+            </button>
+            {hasFilters && (
+              <button type="button" className="btn btn-quiet btn-sm" onClick={clearFilters}>
+                <Icon name="x" size={14} /> Təmizlə
+              </button>
+            )}
+          </Toolbar>
+
+          {tasksError && (
+            <div className="alert alert-error">
+              <Icon name="alert" size={17} className="mt-px" />
+              Tapşırıqları yükləmək olmadı. Səhifəni yeniləyin.
             </div>
           )}
-          <div className={`transition-opacity ${tasksFetching ? 'opacity-60' : ''}`}>
+          {total > BOARD_LIMIT && (
+            <div className="alert alert-info">
+              <Icon name="info" size={17} className="mt-px" />
+              <span>
+                Lövhədə ilk {BOARD_LIMIT} tapşırıq göstərilir ({total} var). Hamısı üçün{' '}
+                <Link to={`/tasks?project=${projectId}&assignee=all`}>siyahı görünüşünü</Link> açın.
+              </span>
+            </div>
+          )}
+          {hasFilters && !tasksFetching && tasks.length === 0 && (
+            <p className="text-[14px] text-ink-2">
+              Filtrlərə uyğun tapşırıq yoxdur.{' '}
+              <button type="button" className="link-btn" onClick={clearFilters}>
+                Filtrləri təmizlə
+              </button>
+            </p>
+          )}
+
+          <div className={`transition-opacity ${tasksFetching ? 'opacity-60' : ''}`} aria-busy={tasksFetching}>
             <KanbanBoard
               tasks={tasks}
               canDrag={canDrag}
@@ -253,7 +453,11 @@ export default function ProjectDetail() {
         </>
       )}
 
-      {view === 'members' && <MembersPanel project={project} myRole={myRole} currentUserId={user?._id} />}
+      {view === 'members' && (
+        <div className="max-w-205">
+          <MembersPanel project={project} myRole={myRole} currentUserId={user?._id} />
+        </div>
+      )}
 
       <TaskCreateModal
         open={Boolean(createStatus)}
@@ -266,8 +470,8 @@ export default function ProjectDetail() {
       <ConfirmDialog
         open={confirmDelete}
         title="Layihəni sil"
-        message={`"${project.name}" layihəsi, bütün tapşırıqları və şərhləri birdəfəlik silinəcək. Bu əməliyyat geri qaytarıla bilməz.`}
-        confirmLabel="Birdəfəlik sil"
+        message={`"${project.name}" layihəsi, bütün tapşırıqları və şərhləri birdəfəlik silinəcək. Bu əməliyyatı geri qaytarmaq olmur.`}
+        confirmLabel="Layihəni sil"
         danger
         loading={deleting}
         onConfirm={handleDelete}

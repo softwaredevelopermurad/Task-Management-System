@@ -1,5 +1,6 @@
 /**
  * components/TaskCard.jsx — Kanban lövhəsindəki tapşırıq kartı
+ * Prioritet yığcam "siqnal" kimi göstərilir: kart sakit qalır, təcili olanlar seçilir.
  */
 import { describeDue } from '../utils/format'
 import Avatar from './Avatar'
@@ -8,12 +9,17 @@ import Icon from './Icon'
 
 export default function TaskCard({ task, draggable, isDragging, onOpen, onDragStart, onDragEnd }) {
   const due = describeDue(task.dueDate, task.status)
+  const done = task.status === 'done'
 
   return (
     <article
-      className={`rounded-[7px] border border-line bg-surface shadow-card transition hover:border-line-strong ${
-        draggable ? 'cursor-grab' : ''
-      } ${isDragging ? 'opacity-40' : ''}`}
+      className={`group rounded-card border bg-surface shadow-card transition-[border-color,box-shadow,opacity,transform] duration-150 ${
+        draggable ? 'cursor-grab active:cursor-grabbing' : ''
+      } ${
+        isDragging
+          ? 'scale-[0.98] border-dashed border-line-strong opacity-50 shadow-none'
+          : 'border-line hover:border-line-strong hover:shadow-raise'
+      }`}
       draggable={draggable}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', task._id)
@@ -24,22 +30,29 @@ export default function TaskCard({ task, draggable, isDragging, onOpen, onDragSt
     >
       <button
         type="button"
-        className="grid w-full cursor-[inherit] gap-[9px] p-3 text-left"
+        className="grid w-full cursor-[inherit] gap-2.5 rounded-card p-3 text-left focus-visible:outline-offset-0"
         onClick={() => onOpen(task._id)}
       >
-        <span className="leading-[1.35] font-medium wrap-anywhere">{task.title}</span>
+        <span
+          className={`text-[14px] leading-[1.4] font-medium wrap-anywhere ${
+            done ? 'text-ink-2 line-through decoration-ink-3/60' : 'text-ink'
+          }`}
+        >
+          {task.title}
+        </span>
 
         {task.tags?.length > 0 && (
-          <span className="flex flex-wrap gap-[5px]">
+          <span className="flex flex-wrap gap-1">
             {task.tags.slice(0, 3).map((tag) => (
               <Tag key={tag}>{tag}</Tag>
             ))}
+            {task.tags.length > 3 && <Tag>+{task.tags.length - 3}</Tag>}
           </span>
         )}
 
-        <span className="flex items-center gap-2">
-          <PriorityBadge priority={task.priority} />
-          <DueDate due={due} icon />
+        <span className="flex min-h-6 items-center gap-2.5">
+          <PriorityBadge priority={task.priority} compact />
+          <DueDate due={due} />
           <span className="flex-1" />
           {task.assignee ? (
             <Avatar name={task.assignee.name} size={24} />
@@ -48,7 +61,7 @@ export default function TaskCard({ task, draggable, isDragging, onOpen, onDragSt
               className="grid size-6 place-items-center rounded-full border border-dashed border-line-strong text-ink-3"
               title="Təyin edilməyib"
             >
-              <Icon name="user" size={14} />
+              <Icon name="user" size={13} />
             </span>
           )}
         </span>

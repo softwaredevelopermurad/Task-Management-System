@@ -11,11 +11,16 @@ import { useToast } from '../hooks/useToast'
 import { MANAGE_ROLES } from '../utils/constants'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
 import Avatar from './Avatar'
-import { Count, RoleBadge } from './Badges'
+import { RoleBadge } from './Badges'
 import ConfirmDialog from './ConfirmDialog'
 import Icon from './Icon'
-import { SectionTitle } from './Page'
 import { Spinner } from './Spinner'
+
+const ROLE_HELP = {
+  owner: 'Layihəni silə, menecer təyin edə bilər',
+  manager: 'Üzvləri və bütün tapşırıqları idarə edir',
+  member: 'Tapşırıq yaradır, özünə aid olanları dəyişir',
+}
 
 function AddMemberForm({ projectId, canAddManager }) {
   const [email, setEmail] = useState('')
@@ -39,30 +44,41 @@ function AddMemberForm({ projectId, canAddManager }) {
   const errorText = error ? getFieldErrors(error).email || getErrorMessage(error) : ''
 
   return (
-    <form className="mb-4 grid gap-1.5" onSubmit={submit}>
+    <form className="grid gap-2 border-b border-line p-4 sm:px-5" onSubmit={submit}>
+      <label htmlFor="add-member-email" className="text-[13px] font-medium text-ink-2">
+        Komandaya dəvət et
+      </label>
       <div className="flex flex-wrap gap-2">
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value)
-            if (error) reset()
-          }}
-          placeholder="istifadeci@mail.com"
-          className="w-auto flex-[1_1_220px]"
-          aria-label="Üzvün e-poçtu"
-          required
-        />
+        <div className="relative flex min-w-0 flex-[1_1_240px] items-center">
+          <Icon name="user" size={16} className="pointer-events-none absolute left-3 text-ink-3" />
+          <input
+            id="add-member-email"
+            type="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value)
+              if (error) reset()
+            }}
+            placeholder="Qeydiyyatdan keçmiş istifadəçinin e-poçtu"
+            className="pl-9"
+            aria-invalid={Boolean(errorText)}
+            required
+          />
+        </div>
         <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Rol" className="w-auto">
           <option value="member">Üzv</option>
           {canAddManager && <option value="manager">Menecer</option>}
         </select>
-        <button type="submit" className="btn btn-primary" disabled={isLoading || !email.trim()}>
+        <button type="submit" className="btn btn-primary min-h-10" disabled={isLoading || !email.trim()}>
           {isLoading ? <Spinner size={14} /> : <Icon name="plus" size={16} />}
           Əlavə et
         </button>
       </div>
-      {errorText && <small className="field-error">{errorText}</small>}
+      {errorText && (
+        <small className="field-error">
+          <Icon name="alert" size={13} /> {errorText}
+        </small>
+      )}
     </form>
   )
 }
@@ -106,52 +122,62 @@ export default function MembersPanel({ project, myRole, currentUserId }) {
     }
   }
 
-  return (
-    <section className="panel">
-      <SectionTitle as="h3">
-        <Icon name="users" size={17} /> Üzvlər <Count>{project.members.length}</Count>
-      </SectionTitle>
+  // Sahib əvvəldə, sonra menecerlər, sonra üzvlər
+  const order = { owner: 0, admin: 1, manager: 2, member: 3 }
+  const members = project.members.toSorted((a, b) => (order[a.role] ?? 9) - (order[b.role] ?? 9))
 
+  return (
+    <section className="overflow-hidden rounded-panel border border-line" aria-label="Üzvlər">
       {canManage && !archived && <AddMemberForm projectId={project._id} canAddManager={isOwnerLike} />}
 
       <ul className="grid">
-        {project.members.map((m) => {
+        {members.map((m) => {
           const isSelf = m.user._id === currentUserId
           return (
-            <li key={m.user._id} className="flex items-center gap-3 border-t border-line py-[11px]">
-              <Avatar name={m.user.name} size={34} />
-              <div className="grid min-w-0 flex-1">
-                <strong>
-                  {m.user.name} {isSelf && <span className="text-ink-2">(siz)</span>}
+            <li
+              key={m.user._id}
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 sm:px-5"
+            >
+              <Avatar name={m.user.name} size={36} />
+              <div className="grid min-w-0 flex-[1_1_180px] leading-snug">
+                <strong className="truncate font-semibold">
+                  {m.user.name} {isSelf && <span className="font-normal text-ink-3">(siz)</span>}
                 </strong>
                 <span className="truncate text-[13px] text-ink-2">{m.user.email}</span>
               </div>
 
-              {isOwnerLike && m.role !== 'owner' && !archived ? (
-                <select
-                  className="select-inline"
-                  value={m.role}
-                  onChange={(e) => changeRole(m.user._id, e.target.value)}
-                  aria-label={`${m.user.name} rolu`}
-                >
-                  <option value="member">Üzv</option>
-                  <option value="manager">Menecer</option>
-                </select>
-              ) : (
-                <RoleBadge role={m.role} />
-              )}
+              <div className="ml-auto flex items-center gap-1.5">
+                {isOwnerLike && m.role !== 'owner' && !archived ? (
+                  <select
+                    className="select-inline"
+                    value={m.role}
+                    onChange={(e) => changeRole(m.user._id, e.target.value)}
+                    aria-label={`${m.user.name} — rol`}
+                    title={ROLE_HELP[m.role]}
+                  >
+                    <option value="member">Üzv</option>
+                    <option value="manager">Menecer</option>
+                  </select>
+                ) : (
+                  <span title={ROLE_HELP[m.role]}>
+                    <RoleBadge role={m.role} />
+                  </span>
+                )}
 
-              {canRemove(m) && (
-                <button
-                  type="button"
-                  className="icon-btn icon-btn-sm"
-                  onClick={() => setPending({ userId: m.user._id, name: m.user.name, isSelf })}
-                  aria-label={isSelf ? 'Layihəni tərk et' : `${m.user.name} adlı üzvü çıxar`}
-                  title={isSelf ? 'Layihəni tərk et' : 'Çıxar'}
-                >
-                  <Icon name={isSelf ? 'logout' : 'x'} size={16} />
-                </button>
-              )}
+                {canRemove(m) ? (
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn-sm hover:bg-danger-soft hover:text-danger"
+                    onClick={() => setPending({ userId: m.user._id, name: m.user.name, isSelf })}
+                    aria-label={isSelf ? 'Layihəni tərk et' : `${m.user.name} adlı üzvü çıxar`}
+                    title={isSelf ? 'Layihəni tərk et' : 'Layihədən çıxar'}
+                  >
+                    <Icon name={isSelf ? 'logout' : 'x'} size={16} />
+                  </button>
+                ) : (
+                  <span className="size-7" aria-hidden="true" />
+                )}
+              </div>
             </li>
           )
         })}
@@ -165,7 +191,7 @@ export default function MembersPanel({ project, myRole, currentUserId }) {
             ? 'Layihədən çıxacaqsınız. Sizə təyin olunmuş tapşırıqlar "təyin edilməyib" olacaq.'
             : `${pending?.name ?? ''} layihədən çıxarılacaq. Ona təyin olunmuş tapşırıqlar "təyin edilməyib" olacaq.`
         }
-        confirmLabel={pending?.isSelf ? 'Tərk et' : 'Çıxar'}
+        confirmLabel={pending?.isSelf ? 'Layihəni tərk et' : 'Üzvü çıxar'}
         danger
         loading={removing}
         onConfirm={confirmRemove}

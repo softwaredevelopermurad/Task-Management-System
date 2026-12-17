@@ -1,8 +1,11 @@
 /**
  * components/TaskDetailModal.jsx
  * ------------------------------------------------------------
- * Tapşırığın tam görünüşü: detallar, sürətli status dəyişimi,
- * redaktə, silmə və şərhlər. Bir neçə səhifədən istifadə olunur.
+ * Tapşırığın tam görünüşü. Geniş ekranda iki sütun:
+ *   solda   — başlıq, təsvir, teqlər, şərhlər (oxumaq və müzakirə)
+ *   sağda   — xüsusiyyətlər: status, prioritet, icraçı, tarix (bir baxışda)
+ * Telefonda xüsusiyyətlər başlığın dərhal altında gəlir.
+ * Bir neçə səhifədən istifadə olunur.
  */
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -10,25 +13,45 @@ import { useGetProjectQuery } from '../api/projectsApi'
 import { useDeleteTaskMutation, useGetTaskQuery, useUpdateTaskMutation } from '../api/tasksApi'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
-import { MANAGE_ROLES, TASK_STATUSES } from '../utils/constants'
+import { MANAGE_ROLES, statusStyle, TASK_STATUSES } from '../utils/constants'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
 import { describeDue, formatDate, formatDateTime } from '../utils/format'
-import Avatar from './Avatar'
+import Avatar, { ProjectMark } from './Avatar'
 import { DueDate, PriorityBadge, StatusBadge, Tag } from './Badges'
 import Comments from './Comments'
 import ConfirmDialog from './ConfirmDialog'
 import Icon from './Icon'
 import Modal from './Modal'
-import { Spinner } from './Spinner'
+import { Skeleton } from './Spinner'
 import TaskForm from './TaskForm'
 
 function Person({ user, empty = 'Təyin edilməyib' }) {
-  if (!user) return <span className="text-ink-2">{empty}</span>
+  if (!user) return <span className="text-ink-3">{empty}</span>
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
       <Avatar name={user.name} size={22} />
-      {user.name}
+      <span className="truncate">{user.name}</span>
     </span>
+  )
+}
+
+function Property({ label, children }) {
+  return (
+    <div className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-3 md:grid-cols-1 md:gap-1.5">
+      <dt className="text-[13px] text-ink-3">{label}</dt>
+      <dd className="m-0 min-h-8 content-center text-[14px]">{children}</dd>
+    </div>
+  )
+}
+
+function LoadingState() {
+  return (
+    <div className="grid gap-4 p-6" role="status" aria-label="Yüklənir">
+      <Skeleton className="h-7 w-2/3" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-5/6" />
+      <Skeleton className="mt-4 h-24 w-full rounded-card" />
+    </div>
   )
 }
 
@@ -51,6 +74,12 @@ export default function TaskDetailModal({ taskId, onClose }) {
   const canDelete = Boolean(data?.permissions?.canDelete)
   const canModerate = MANAGE_ROLES.includes(data?.myRole)
   const due = describeDue(task?.dueDate, task?.status)
+
+  function close() {
+    setEditing(false)
+    resetUpdate()
+    onClose()
+  }
 
   async function changeStatus(status) {
     try {
@@ -75,7 +104,7 @@ export default function TaskDetailModal({ taskId, onClose }) {
       await deleteTask({ id: task._id, projectId }).unwrap()
       toast.success('Tapşırıq silindi')
       setConfirmDelete(false)
-      onClose()
+      close()
     } catch (err) {
       toast.error(err)
     }
@@ -84,19 +113,73 @@ export default function TaskDetailModal({ taskId, onClose }) {
   const fieldErrors = getFieldErrors(updateError)
   const editError = updateError && !Object.keys(fieldErrors).length ? getErrorMessage(updateError) : ''
 
+  const title = editing ? (
+    'Tapşırığı redaktə et'
+  ) : task?.project ? (
+    <Link
+      to={`/projects/${task.project._id}`}
+      onClick={close}
+      className="flex min-w-0 items-center gap-2 text-ink no-underline hover:no-underline"
+      title="Layihəyə keç"
+    >
+      <ProjectMark name={task.project.name} size={22} />
+      <span className="truncate hover:underline">{task.project.name}</span>
+    </Link>
+  ) : (
+    'Tapşırıq'
+  )
+
+  const actions =
+    task && !editing ? (
+      <>
+        {canEdit && (
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEditing(true)}>
+            <Icon name="edit" size={15} /> Redaktə et
+          </button>
+        )}
+        {canDelete && (
+          <button
+            type="button"
+            className="icon-btn text-ink-2 hover:bg-danger-soft hover:text-danger"
+            onClick={() => setConfirmDelete(true)}
+            aria-label="Tapşırığı sil"
+            title="Sil"
+          >
+            <Icon name="trash" size={17} />
+          </button>
+        )}
+        <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
+      </>
+    ) : null
+
   return (
-    <Modal open={Boolean(taskId)} onClose={onClose} title={editing ? 'Tapşırığı redaktə et' : 'Tapşırıq'} size="lg">
-      {isLoading && (
-        <div className="grid place-items-center py-10">
-          <Spinner size={26} />
+    <Modal
+      open={Boolean(taskId)}
+      onClose={close}
+      title={title}
+      actions={actions}
+      size={editing ? 'lg' : 'xl'}
+      bodyClassName={editing ? 'grid gap-4 p-5' : ''}
+    >
+      {isLoading && <LoadingState />}
+
+      {isError && (
+        <div className="p-5">
+          <div className="alert alert-error">
+            <Icon name="alert" size={17} className="mt-px" />
+            {getErrorMessage(error, 'Tapşırıq yüklənmədi. Silinmiş ola bilər.')}
+          </div>
         </div>
       )}
 
-      {isError && <div className="alert alert-error">{getErrorMessage(error, 'Tapşırıq yüklənmədi.')}</div>}
-
       {task && editing && (
         <>
-          {editError && <div className="alert alert-error">{editError}</div>}
+          {editError && (
+            <div className="alert alert-error">
+              <Icon name="alert" size={17} className="mt-px" />
+              {editError}
+            </div>
+          )}
           <TaskForm
             task={task}
             members={projectData?.project?.members ?? []}
@@ -112,119 +195,99 @@ export default function TaskDetailModal({ taskId, onClose }) {
       )}
 
       {task && !editing && (
-        <div className="grid gap-[18px]">
-          {archived && <div className="alert alert-info">Bu layihə arxivdədir — dəyişiklik etmək mümkün deyil.</div>}
-
-          <div className="flex flex-wrap items-start justify-between gap-2.5">
-            <h3 className="text-xl font-semibold wrap-anywhere">{task.title}</h3>
-            <div className="flex flex-wrap items-center gap-2">
-              {canEdit && (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(true)}>
-                  <Icon name="edit" size={15} /> Redaktə
-                </button>
-              )}
-              {canDelete && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm text-danger"
-                  onClick={() => setConfirmDelete(true)}
-                >
-                  <Icon name="trash" size={15} /> Sil
-                </button>
-              )}
-            </div>
+        <div className="grid md:grid-cols-[minmax(0,1fr)_292px]">
+          {/* Başlıq — hər iki sütunun üstündə */}
+          <div className="grid gap-3 px-6 pt-6 pb-5 md:col-span-2">
+            {archived && (
+              <div className="alert alert-info">
+                <Icon name="archive" size={17} className="mt-px" />
+                Layihə arxivdədir — tapşırığı dəyişmək mümkün deyil.
+              </div>
+            )}
+            <h3
+              className={`text-[22px] leading-tight font-bold tracking-[-0.02em] wrap-anywhere ${
+                task.status === 'done' ? 'text-ink-2' : ''
+              }`}
+            >
+              {task.title}
+            </h3>
           </div>
 
-          <dl className="m-0 grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-5 gap-y-3.5 rounded-[10px] bg-surface-2 p-4 [&_dd]:m-0 [&_dd]:text-sm [&_dt]:mb-1 [&_dt]:text-[12.5px] [&_dt]:font-semibold [&_dt]:text-ink-3">
-            <div>
-              <dt>Status</dt>
-              <dd>
+          {/* Xüsusiyyətlər */}
+          <aside className="border-y border-line bg-surface-2 px-6 py-4 md:order-last md:border-y-0 md:border-t md:border-l md:px-5 md:py-5">
+            <dl className="m-0 grid gap-3 md:gap-4">
+              <Property label="Status">
                 {canEdit ? (
-                  <select
-                    className="select-inline"
-                    value={task.status}
-                    onChange={(e) => changeStatus(e.target.value)}
-                    disabled={updating}
-                    aria-label="Status"
-                  >
-                    {TASK_STATUSES.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="relative flex items-center">
+                    <span
+                      className={`pointer-events-none absolute left-2.5 size-2 rounded-full ${statusStyle(task.status).dot}`}
+                      aria-hidden="true"
+                    />
+                    <select
+                      className="select-inline w-full pl-7 font-medium"
+                      value={task.status}
+                      onChange={(e) => changeStatus(e.target.value)}
+                      disabled={updating}
+                      aria-label="Status"
+                    >
+                      {TASK_STATUSES.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
                 ) : (
                   <StatusBadge status={task.status} />
                 )}
-              </dd>
-            </div>
-            <div>
-              <dt>Prioritet</dt>
-              <dd>
+              </Property>
+              <Property label="Prioritet">
                 <PriorityBadge priority={task.priority} />
-              </dd>
-            </div>
-            <div>
-              <dt>İcraçı</dt>
-              <dd>
+              </Property>
+              <Property label="İcraçı">
                 <Person user={task.assignee} />
-              </dd>
-            </div>
-            <div>
-              <dt>Son tarix</dt>
-              <dd>
+              </Property>
+              <Property label="Son tarix">
                 {task.dueDate ? (
-                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     {formatDate(task.dueDate)}
                     {due && due.tone !== 'muted' && <DueDate due={due} />}
                   </span>
                 ) : (
-                  <span className="text-ink-2">Yoxdur</span>
+                  <span className="text-ink-3">Yoxdur</span>
                 )}
-              </dd>
-            </div>
-            <div>
-              <dt>Layihə</dt>
-              <dd>
-                {task.project ? (
-                  <Link to={`/projects/${task.project._id}`} onClick={onClose}>
-                    {task.project.name}
-                  </Link>
-                ) : (
-                  '—'
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>Yaradan</dt>
-              <dd>
+              </Property>
+              <Property label="Yaradan">
                 <Person user={task.createdBy} empty="—" />
-              </dd>
-            </div>
-          </dl>
+              </Property>
+            </dl>
 
-          {task.tags?.length > 0 && (
-            <div className="flex flex-wrap gap-[5px]">
-              {task.tags.map((tag) => (
-                <Tag key={tag}>{tag}</Tag>
-              ))}
+            <div className="mt-4 grid gap-1 border-t border-line pt-4 text-[12.5px] text-ink-3">
+              <span>Yaradılıb: {formatDateTime(task.createdAt)}</span>
+              <span>Yenilənib: {formatDateTime(task.updatedAt)}</span>
+              {task.completedAt && <span>Tamamlanıb: {formatDateTime(task.completedAt)}</span>}
             </div>
-          )}
+          </aside>
 
-          <div>
-            {task.description ? (
-              <p className="whitespace-pre-wrap wrap-anywhere">{task.description}</p>
-            ) : (
-              <p className="text-ink-2">Təsvir əlavə edilməyib.</p>
-            )}
+          {/* Məzmun */}
+          <div className="grid content-start gap-6 px-6 pt-5 pb-6 md:border-t md:border-line">
+            <div className="grid gap-3">
+              {task.description ? (
+                <p className="max-w-[68ch] leading-relaxed whitespace-pre-wrap wrap-anywhere">{task.description}</p>
+              ) : (
+                <p className="text-ink-3">Təsvir yoxdur.</p>
+              )}
+              {task.tags?.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {task.tags.map((tag) => (
+                    <Tag key={tag}>{tag}</Tag>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <Comments taskId={task._id} currentUserId={user?._id} canModerate={canModerate} readOnly={archived} />
           </div>
-
-          <p className="text-[13px] text-ink-2">
-            Yaradılıb: {formatDateTime(task.createdAt)} · Yenilənib: {formatDateTime(task.updatedAt)}
-            {task.completedAt && ` · Tamamlanıb: ${formatDateTime(task.completedAt)}`}
-          </p>
-
-          <Comments taskId={task._id} currentUserId={user?._id} canModerate={canModerate} readOnly={archived} />
         </div>
       )}
 
@@ -232,7 +295,7 @@ export default function TaskDetailModal({ taskId, onClose }) {
         open={confirmDelete}
         title="Tapşırığı sil"
         message={`"${task?.title ?? ''}" və onun bütün şərhləri birdəfəlik silinəcək.`}
-        confirmLabel="Sil"
+        confirmLabel="Tapşırığı sil"
         danger
         loading={deleting}
         onConfirm={handleDelete}

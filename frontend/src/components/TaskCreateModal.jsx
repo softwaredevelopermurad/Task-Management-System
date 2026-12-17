@@ -4,6 +4,8 @@
 import { useCreateTaskMutation } from '../api/tasksApi'
 import { useToast } from '../hooks/useToast'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
+import { ProjectMark } from './Avatar'
+import Icon from './Icon'
 import Modal from './Modal'
 import TaskForm from './TaskForm'
 
@@ -30,8 +32,26 @@ export default function TaskCreateModal({ open, onClose, project, defaultStatus 
   const generalError = error && !Object.keys(fieldErrors).length ? getErrorMessage(error) : ''
 
   return (
-    <Modal open={open} onClose={close} title="Yeni tapşırıq" size="lg" busy={isLoading}>
-      {generalError && <div className="alert alert-error">{generalError}</div>}
+    <Modal
+      open={open}
+      onClose={close}
+      size="lg"
+      busy={isLoading}
+      title={
+        <span className="flex min-w-0 items-center gap-2">
+          <ProjectMark name={project?.name} size={22} />
+          <span className="truncate text-ink-2">{project?.name}</span>
+          <Icon name="chevronRight" size={14} className="text-ink-3" />
+          <span>Yeni tapşırıq</span>
+        </span>
+      }
+    >
+      {generalError && (
+        <div className="alert alert-error">
+          <Icon name="alert" size={17} className="mt-px" />
+          {generalError}
+        </div>
+      )}
       {open && (
         <TaskForm
           key={defaultStatus}
@@ -39,7 +59,7 @@ export default function TaskCreateModal({ open, onClose, project, defaultStatus 
           members={project?.members ?? []}
           submitting={isLoading}
           fieldErrors={fieldErrors}
-          submitLabel="Yarat"
+          submitLabel="Tapşırığı yarat"
           onSubmit={handleSubmit}
           onCancel={close}
         />

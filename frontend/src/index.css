@@ -51,24 +51,16 @@
   --c-success-soft: light-dark(#e4f4ea, #12301f);
   --c-info-soft: var(--c-accent-soft);
 
-  /* Tapşırıq mərhələləri: Görüləcək → İcrada → Yoxlamada → Tamamlanıb */
+  /* Tapşırıq mərhələləri: Ediləcək → İcrada → Yoxlamada → Tamamlandı */
   --c-st-todo: light-dark(#7d8b86, #94a39e);
   --c-st-progress: light-dark(#2d6be4, #76a2ff);
   --c-st-review: light-dark(#c27a06, #f0b04a);
   --c-st-done: light-dark(#1e8a4c, #56cf8c);
 
-  --c-shadow: light-dark(
-    0 1px 2px rgb(20 35 32 / 6%),
-    0 1px 2px rgb(0 0 0 / 50%)
-  );
-  --c-shadow-raise: light-dark(
-    0 6px 16px -6px rgb(20 35 32 / 18%),
-    0 8px 20px -6px rgb(0 0 0 / 60%)
-  );
-  --c-shadow-pop: light-dark(
-    0 24px 48px -16px rgb(20 35 32 / 30%),
-    0 24px 48px -16px rgb(0 0 0 / 70%)
-  );
+  /* Kölgələr light-dark() ilə yazılmır: bu funksiya yalnız rəng qəbul edir */
+  --c-shadow: 0 1px 2px rgb(20 35 32 / 6%);
+  --c-shadow-raise: 0 6px 16px -6px rgb(20 35 32 / 18%);
+  --c-shadow-pop: 0 24px 48px -16px rgb(20 35 32 / 30%);
 }
 
 :root[data-theme='light'] {
@@ -76,6 +68,16 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --c-shadow: 0 1px 2px rgb(0 0 0 / 50%);
+  --c-shadow-raise: 0 8px 20px -6px rgb(0 0 0 / 60%);
+  --c-shadow-pop: 0 24px 48px -16px rgb(0 0 0 / 70%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --c-shadow: 0 1px 2px rgb(0 0 0 / 50%);
+    --c-shadow-raise: 0 8px 20px -6px rgb(0 0 0 / 60%);
+    --c-shadow-pop: 0 24px 48px -16px rgb(0 0 0 / 70%);
+  }
 }
 
 /* ---------- 3. Tailwind tema ---------- */
@@ -280,7 +282,7 @@
     @apply disabled:pointer-events-none disabled:opacity-45;
   }
   .icon-btn-sm {
-    @apply size-7 rounded-[6px];
+    @apply size-7 rounded-md;
   }
 
   /* Link kimi görünən düymə */
@@ -309,7 +311,7 @@
 
   /* Kiçik nişan (status, rol) */
   .badge {
-    @apply inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-[12px] font-medium whitespace-nowrap;
+    @apply inline-flex h-5.5 items-center gap-1.5 rounded-full px-2 text-[12px] font-medium whitespace-nowrap;
   }
 
   /* Cədvəl və siyahılarda kiçik select */
@@ -347,13 +349,21 @@
 
   /* Yüklənmə yeri tutucusu */
   .skeleton {
-    @apply animate-shimmer rounded-[6px] bg-surface-3;
+    @apply animate-shimmer rounded-md bg-surface-3;
   }
 }
 
 @utility scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--c-line-strong) transparent;
+}
+
+/* Yana sürüşən, amma scrollbar-ı görünməyən sətir (məs. tablar) */
+@utility scrollbar-hidden {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

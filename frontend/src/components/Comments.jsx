@@ -8,6 +8,7 @@ import {
   useGetCommentsQuery,
   useUpdateCommentMutation,
 } from '../api/commentsApi'
+import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { formatDateTime } from '../utils/format'
 import Avatar from './Avatar'
@@ -15,7 +16,7 @@ import { Count } from './Badges'
 import ConfirmDialog from './ConfirmDialog'
 import Icon from './Icon'
 import { SectionTitle } from './Page'
-import { Spinner } from './Spinner'
+import { Skeleton, Spinner } from './Spinner'
 
 function CommentItem({ comment, taskId, canEdit, canDelete, readOnly }) {
   const [editing, setEditing] = useState(false)
@@ -44,24 +45,28 @@ function CommentItem({ comment, taskId, canEdit, canDelete, readOnly }) {
     }
   }
 
+  function cancel() {
+    setText(comment.content)
+    setEditing(false)
+  }
+
   return (
-    <li className="flex gap-2.5">
+    <li className="group flex gap-3">
       <Avatar name={comment.author?.name} size={30} />
       <div className="grid min-w-0 flex-1 gap-1">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px]">
-          <strong>{comment.author?.name ?? 'Silinmiş istifadəçi'}</strong>
-          <span className="text-ink-2">
-            {formatDateTime(comment.createdAt)}
-            {comment.editedAt && ' · redaktə edilib'}
-          </span>
+        <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-0.5 text-[13.5px]">
+          <strong className="font-semibold">{comment.author?.name ?? 'Silinmiş istifadəçi'}</strong>
+          <span className="text-[12.5px] text-ink-3">{formatDateTime(comment.createdAt)}</span>
+          {comment.editedAt && <span className="text-[12.5px] text-ink-3">(redaktə edilib)</span>}
           {!readOnly && !editing && (canEdit || canDelete) && (
-            <span className="ml-auto flex">
+            <span className="ml-auto flex transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 sm:opacity-0">
               {canEdit && (
                 <button
                   type="button"
                   className="icon-btn icon-btn-sm"
                   onClick={() => setEditing(true)}
-                  aria-label="Redaktə et"
+                  aria-label="Şərhi redaktə et"
+                  title="Redaktə et"
                 >
                   <Icon name="edit" size={15} />
                 </button>
@@ -69,9 +74,10 @@ function CommentItem({ comment, taskId, canEdit, canDelete, readOnly }) {
               {canDelete && (
                 <button
                   type="button"
-                  className="icon-btn icon-btn-sm"
+                  className="icon-btn icon-btn-sm hover:bg-danger-soft hover:text-danger"
                   onClick={() => setConfirmOpen(true)}
-                  aria-label="Sil"
+                  aria-label="Şərhi sil"
+                  title="Sil"
                 >
                   <Icon name="trash" size={15} />
                 </button>
@@ -82,25 +88,34 @@ function CommentItem({ comment, taskId, canEdit, canDelete, readOnly }) {
 
         {editing ? (
           <div className="grid gap-2">
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} autoFocus />
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save()
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  cancel()
+                }
+              }}
+              rows={3}
+              maxLength={2000}
+              autoFocus
+              aria-label="Şərhin mətni"
+            />
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={saving || !text.trim()}>
                 {saving && <Spinner size={12} />} Yadda saxla
               </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  setText(comment.content)
-                  setEditing(false)
-                }}
-              >
+              <button type="button" className="btn btn-quiet btn-sm" onClick={cancel}>
                 Ləğv et
               </button>
             </div>
           </div>
         ) : (
-          <p className="text-[14.5px] whitespace-pre-wrap wrap-anywhere">{comment.content}</p>
+          <p className="max-w-[68ch] text-[14.5px] leading-relaxed whitespace-pre-wrap wrap-anywhere">
+            {comment.content}
+          </p>
         )}
       </div>
 
@@ -108,7 +123,7 @@ function CommentItem({ comment, taskId, canEdit, canDelete, readOnly }) {
         open={confirmOpen}
         title="Şərhi sil"
         message="Bu şərh birdəfəlik silinəcək."
-        confirmLabel="Sil"
+        confirmLabel="Şərhi sil"
         danger
         loading={deleting}
         onConfirm={remove}
@@ -119,6 +134,7 @@ function CommentItem({ comment, taskId, canEdit, canDelete, readOnly }) {
 }
 
 export default function Comments({ taskId, currentUserId, canModerate, readOnly }) {
+  const { user } = useAuth()
   const { data, isLoading, isError, refetch } = useGetCommentsQuery({ taskId })
   const [addComment, { isLoading: adding }] = useAddCommentMutation()
   const [text, setText] = useState('')
@@ -137,57 +153,82 @@ export default function Comments({ taskId, currentUserId, canModerate, readOnly 
   }
 
   const comments = data?.comments ?? []
+  const total = data?.meta?.total ?? comments.length
 
   return (
-    <section className="border-t border-line pt-4">
+    <section className="grid gap-1 border-t border-line pt-5">
       <SectionTitle as="h3">
-        <Icon name="message" size={17} /> Şərhlər {data?.meta?.total ? <Count>{data.meta.total}</Count> : null}
+        Şərhlər {total ? <Count>{total}</Count> : null}
       </SectionTitle>
 
-      {isLoading && <Spinner />}
+      {isLoading && (
+        <div className="flex gap-3" role="status" aria-label="Şərhlər yüklənir">
+          <Skeleton className="size-7.5 rounded-full" />
+          <div className="grid flex-1 gap-2 pt-1">
+            <Skeleton className="h-3.5 w-40" />
+            <Skeleton className="h-3.5 w-full" />
+          </div>
+        </div>
+      )}
+
       {isError && (
-        <p className="text-ink-2">
-          Şərhlər yüklənmədi.{' '}
+        <p className="text-[14px] text-ink-2">
+          Şərhləri yükləmək olmadı.{' '}
           <button type="button" className="link-btn" onClick={refetch}>
             Yenidən cəhd et
           </button>
         </p>
       )}
 
-      {!isLoading && !isError && comments.length === 0 && <p className="text-ink-2">Hələ şərh yoxdur.</p>}
+      {!isLoading && !isError && comments.length === 0 && (
+        <p className="pb-2 text-[14px] text-ink-3">
+          {readOnly ? 'Şərh yoxdur.' : 'Hələ şərh yoxdur. Sual verin və ya yeniliyi bölüşün.'}
+        </p>
+      )}
 
-      <ul className="mb-3.5 grid gap-3.5">
-        {comments.map((c) => {
-          const isAuthor = c.author?._id === currentUserId
-          return (
-            <CommentItem
-              key={c._id}
-              comment={c}
-              taskId={taskId}
-              canEdit={isAuthor}
-              canDelete={isAuthor || canModerate}
-              readOnly={readOnly}
-            />
-          )
-        })}
-      </ul>
+      {comments.length > 0 && (
+        <ul className="mb-4 grid gap-5">
+          {comments.map((c) => {
+            const isAuthor = c.author?._id === currentUserId
+            return (
+              <CommentItem
+                key={c._id}
+                comment={c}
+                taskId={taskId}
+                canEdit={isAuthor}
+                canDelete={isAuthor || canModerate}
+                readOnly={readOnly}
+              />
+            )
+          })}
+        </ul>
+      )}
 
       {!readOnly && (
-        <form className="flex items-end gap-2.5" onSubmit={submit}>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit()
-            }}
-            rows={2}
-            maxLength={2000}
-            placeholder="Şərh yazın… (Ctrl+Enter — göndər)"
-            aria-label="Yeni şərh"
-          />
-          <button type="submit" className="btn btn-primary" disabled={adding || !text.trim()}>
-            {adding && <Spinner size={14} />} Göndər
-          </button>
+        <form className="flex gap-3" onSubmit={submit}>
+          <Avatar name={user?.name} size={30} />
+          <div className="grid flex-1 overflow-hidden rounded-card border border-line-strong bg-surface transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit()
+              }}
+              rows={2}
+              maxLength={2000}
+              placeholder="Şərh yazın…"
+              aria-label="Yeni şərh"
+              className="min-h-16 resize-none border-0 shadow-none focus:ring-0"
+            />
+            <div className="flex items-center justify-between gap-2 px-2 pb-2 pl-3">
+              <span className="flex items-center gap-1 text-[12px] text-ink-3 max-sm:hidden">
+                <kbd className="kbd">Ctrl</kbd>+<kbd className="kbd">Enter</kbd> göndərir
+              </span>
+              <button type="submit" className="btn btn-primary btn-sm ml-auto" disabled={adding || !text.trim()}>
+                {adding ? <Spinner size={12} /> : <Icon name="send" size={14} />} Göndər
+              </button>
+            </div>
+          </div>
         </form>
       )}
     </section>

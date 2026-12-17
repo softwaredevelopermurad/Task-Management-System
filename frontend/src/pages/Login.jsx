@@ -4,7 +4,8 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useLoginMutation } from '../api/authApi'
-import AuthCard from '../components/AuthCard'
+import AuthCard, { PasswordInput } from '../components/AuthCard'
+import Icon from '../components/Icon'
 import { Spinner } from '../components/Spinner'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getErrorMessage } from '../utils/errors'
@@ -30,32 +31,45 @@ export default function Login() {
 
   return (
     <AuthCard
-      title="Xoş gəlmisiniz"
-      subtitle="Davam etmək üçün hesabınıza daxil olun."
+      title="Yenidən xoş gəlmisiniz"
+      subtitle="Layihələrinizə qayıtmaq üçün hesabınıza daxil olun."
       footer={
         <>
-          Hesabınız yoxdur? <Link to="/register">Qeydiyyatdan keçin</Link>
+          Hesabınız yoxdur? <Link to="/register">Hesab yaradın</Link>
         </>
       }
     >
-      {error && <div className="alert alert-error">{getErrorMessage(error)}</div>}
-
-      <form className="mt-1 grid gap-4" onSubmit={handleSubmit}>
+      <form className="grid gap-4" onSubmit={handleSubmit}>
+        {error && (
+          <div className="alert alert-error" role="alert">
+            <Icon name="alert" size={17} className="mt-px" />
+            {getErrorMessage(error)}
+          </div>
+        )}
         <label className="field">
           <span>E-poçt</span>
-          <input type="email" autoComplete="email" value={form.email} onChange={set('email')} required autoFocus />
+          <input
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={set('email')}
+            placeholder="ad@sirket.az"
+            required
+            autoFocus
+            className="min-h-11"
+          />
         </label>
         <label className="field">
           <span>Şifrə</span>
-          <input
-            type="password"
+          <PasswordInput
             autoComplete="current-password"
             value={form.password}
             onChange={set('password')}
             required
+            className="min-h-11"
           />
         </label>
-        <button type="submit" className="btn btn-primary btn-block" disabled={isLoading}>
+        <button type="submit" className="btn btn-primary btn-lg btn-block mt-2" disabled={isLoading}>
           {isLoading && <Spinner size={16} />}
           Daxil ol
         </button>

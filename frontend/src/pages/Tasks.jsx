@@ -5,39 +5,56 @@
  * Filtrlər URL-də saxlanılır: /tasks?assignee=me&status=todo&overdue=true
  */
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useGetProjectsQuery } from '../api/projectsApi'
 import { useGetTasksQuery } from '../api/tasksApi'
-import Avatar from '../components/Avatar'
-import { DueDate, PriorityBadge, StatusBadge } from '../components/Badges'
+import Avatar, { ProjectMark } from '../components/Avatar'
+import { DueDate, PriorityBadge, StatusDot } from '../components/Badges'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
-import { Page, PageHeader, Toolbar } from '../components/Page'
+import { Page, PageHeader, Tabs, Toolbar } from '../components/Page'
 import Pagination from '../components/Pagination'
 import SearchInput from '../components/SearchInput'
-import { PageLoader } from '../components/Spinner'
+import { SkeletonRows } from '../components/Spinner'
 import TaskDetailModal from '../components/TaskDetailModal'
 import { useDebounce } from '../hooks/useDebounce'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { TASK_PRIORITIES, TASK_SORTS, TASK_STATUSES } from '../utils/constants'
+import { STATUS_LABEL, TASK_PRIORITIES, TASK_SORTS, TASK_STATUSES } from '../utils/constants'
 import { getErrorMessage } from '../utils/errors'
 import { describeDue } from '../utils/format'
 
 const PAGE_SIZE = 20
 
-// Cədvəl klassları — 700px-dən dar ekranda sətirlər kart kimi düzülür
-const TH =
-  'border-b border-line bg-surface-2 px-3.5 py-[11px] text-left text-[12.5px] font-semibold whitespace-nowrap text-ink-2'
-const TD = 'border-b border-line px-3.5 py-[11px] align-middle max-[700px]:border-0 max-[700px]:p-0'
-const TR =
-  'cursor-pointer [&:hover>td]:bg-surface-2 [&:last-child>td]:border-b-0 max-[700px]:grid max-[700px]:grid-cols-2 max-[700px]:gap-2 max-[700px]:border-b max-[700px]:border-line max-[700px]:px-3.5 max-[700px]:py-3'
-
-const selectClass = 'w-auto min-w-[150px]'
-
-function chipClass(active, danger) {
-  if (!active) return 'chip'
-  return danger ? 'chip border-danger bg-danger-soft text-danger' : 'chip border-accent bg-accent-soft text-accent'
+// Boş siyahıda nə yazılsın — seçilmiş tabdan asılıdır
+const EMPTY_BY_SCOPE = {
+  me: {
+    icon: 'user',
+    title: 'Sizə təyin olunmuş tapşırıq yoxdur',
+    text: 'Komandanın bütün tapşırıqlarına baxın və ya layihədə yeni tapşırıq yaradıb özünüzü icraçı seçin.',
+  },
+  unassigned: {
+    icon: 'inbox',
+    title: 'İcraçısız tapşırıq yoxdur',
+    text: 'Bütün tapşırıqların icraçısı var. Yeni tapşırıqlar layihələrin içində yaradılır.',
+  },
+  all: {
+    icon: 'checklist',
+    title: 'Hələ tapşırıq yoxdur',
+    text: 'Tapşırıqlar layihələrin içində yaradılır. Layihəni açıb "Tapşırıq əlavə et" düyməsini basın.',
+  },
 }
+
+const SCOPES = [
+  { value: 'me', label: 'Mənə təyin olunanlar', icon: 'user' },
+  { value: 'unassigned', label: 'Təyin edilməyənlər', icon: 'inbox' },
+  { value: 'all', label: 'Hamısı', icon: 'list' },
+]
+
+// Cədvəl klassları — 720px-dən dar ekranda sətirlər kart kimi düzülür
+const TH = 'border-b border-line bg-surface-2 px-4 py-2.5 text-left text-[12.5px] font-medium whitespace-nowrap text-ink-3'
+const TD = 'border-b border-line px-4 py-3 align-middle max-[720px]:border-0 max-[720px]:p-0'
+const TR =
+  'cursor-pointer transition-colors [&:hover>td]:bg-surface-2 [&:last-child>td]:border-b-0 max-[720px]:grid max-[720px]:grid-cols-[minmax(0,1fr)_auto] max-[720px]:gap-x-3 max-[720px]:gap-y-2 max-[720px]:border-b max-[720px]:border-line max-[720px]:px-4 max-[720px]:py-3.5 max-[720px]:last:border-b-0 max-[720px]:hover:bg-surface-2'
 
 export default function Tasks() {
   useDocumentTitle('Tapşırıqlar')
@@ -108,41 +125,28 @@ export default function Tasks() {
     })
   }
 
+  // Görünüş (kimə təyin olunub) saxlanılır, qalan filtrlər təmizlənir
   function clearFilters() {
     setSearch('')
-    setParams({ assignee: 'all' })
+    setParams({ assignee: filters.assignee })
   }
 
   const tasks = data?.tasks ?? []
-  const hasFilters =
-    statuses.length ||
-    filters.priority ||
-    filters.overdue ||
-    filters.project ||
-    debouncedSearch ||
-    filters.assignee !== 'all'
+  const hasFilters = Boolean(
+    statuses.length || filters.priority || filters.overdue || filters.project || debouncedSearch,
+  )
 
   return (
     <Page>
-      <PageHeader title="Tapşırıqlar" subtitle="Bütün layihələrinizdəki tapşırıqlar bir yerdə." />
+      <PageHeader title="Tapşırıqlar" subtitle="Bütün layihələrinizdəki tapşırıqlar bir siyahıda." />
 
-      <div className="panel grid gap-3.5 p-4">
+      <Tabs label="Kimə təyin olunub" items={SCOPES} value={filters.assignee} onChange={(v) => setParam('assignee', v)} />
+
+      <div className="grid gap-3">
         <Toolbar>
-          <SearchInput value={search} onChange={setSearch} placeholder="Başlığa görə axtar…" label="Tapşırıq axtar" />
-
+          <SearchInput value={search} onChange={setSearch} placeholder="Başlığa görə axtar" label="Tapşırıq axtar" />
           <select
-            className={selectClass}
-            value={filters.assignee}
-            onChange={(e) => setParam('assignee', e.target.value)}
-            aria-label="İcraçı"
-          >
-            <option value="me">Mənə təyin olunanlar</option>
-            <option value="unassigned">Təyin edilməyənlər</option>
-            <option value="all">Hamısı</option>
-          </select>
-
-          <select
-            className={selectClass}
+            className="w-auto min-w-42.5 max-sm:flex-1"
             value={filters.project}
             onChange={(e) => setParam('project', e.target.value)}
             aria-label="Layihə"
@@ -154,9 +158,8 @@ export default function Tasks() {
               </option>
             ))}
           </select>
-
           <select
-            className={selectClass}
+            className="w-auto min-w-40 max-sm:flex-1"
             value={filters.priority}
             onChange={(e) => setParam('priority', e.target.value)}
             aria-label="Prioritet"
@@ -168,76 +171,114 @@ export default function Tasks() {
               </option>
             ))}
           </select>
-
-          <select
-            className={selectClass}
-            value={filters.sort}
-            onChange={(e) => setParam('sort', e.target.value)}
-            aria-label="Sıralama"
-          >
-            {TASK_SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+          <span className="flex-1 max-lg:hidden" />
+          <label className="flex items-center gap-2 text-[13px] text-ink-3 max-sm:w-full">
+            <Icon name="filter" size={15} />
+            <span className="sr-only sm:not-sr-only">Sırala:</span>
+            <select
+              className="w-auto min-w-42.5 max-sm:flex-1"
+              value={filters.sort}
+              onChange={(e) => setParam('sort', e.target.value)}
+              aria-label="Sıralama"
+            >
+              {TASK_SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </Toolbar>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Status filtri">
           {TASK_STATUSES.map((s) => (
             <button
               key={s.value}
               type="button"
-              className={chipClass(statuses.includes(s.value))}
+              className="chip"
               aria-pressed={statuses.includes(s.value)}
               onClick={() => toggleStatus(s.value)}
             >
+              <StatusDot status={s.value} />
               {s.label}
             </button>
           ))}
+          <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
           <button
             type="button"
-            className={chipClass(filters.overdue, true)}
+            className="chip aria-pressed:bg-danger aria-pressed:text-white dark:aria-pressed:text-[#2a0907]"
             aria-pressed={filters.overdue}
             onClick={() => setParam('overdue', !filters.overdue)}
           >
             <Icon name="clock" size={14} /> Gecikənlər
           </button>
-          {hasFilters ? (
-            <button type="button" className="link-btn ml-1" onClick={clearFilters}>
-              Filtrləri təmizlə
+          {hasFilters && (
+            <button type="button" className="btn btn-quiet btn-sm ml-1" onClick={clearFilters}>
+              <Icon name="x" size={14} /> Filtrləri təmizlə
             </button>
-          ) : null}
+          )}
         </div>
       </div>
 
-      {isLoading && <PageLoader />}
-
       {isError && (
         <div className="alert alert-error">
-          {getErrorMessage(error)}{' '}
-          <button type="button" className="link-btn" onClick={refetch}>
-            Yenidən cəhd et
-          </button>
+          <Icon name="alert" size={17} className="mt-px" />
+          <span>
+            {getErrorMessage(error)}{' '}
+            <button type="button" className="link-btn" onClick={refetch}>
+              Yenidən cəhd et
+            </button>
+          </span>
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="overflow-hidden rounded-panel border border-line">
+          <SkeletonRows rows={8} />
         </div>
       )}
 
       {!isLoading && !isError && tasks.length === 0 && (
-        <EmptyState
-          icon="checklist"
-          title="Tapşırıq tapılmadı"
-          text={hasFilters ? 'Filtrləri dəyişib yenidən yoxlayın.' : 'Layihə səhifəsindən yeni tapşırıq yaradın.'}
-        />
+        <div className="rounded-panel border border-dashed border-line-strong">
+          {hasFilters ? (
+            <EmptyState
+              icon="search"
+              title="Filtrlərə uyğun tapşırıq yoxdur"
+              text="Filtrlərin bir qismini söndürün və ya axtarışı dəyişin."
+              action={
+                <button type="button" className="btn btn-ghost" onClick={clearFilters}>
+                  <Icon name="x" size={15} /> Filtrləri təmizlə
+                </button>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={EMPTY_BY_SCOPE[filters.assignee]?.icon ?? 'checklist'}
+              title={EMPTY_BY_SCOPE[filters.assignee]?.title ?? 'Hələ tapşırıq yoxdur'}
+              text={EMPTY_BY_SCOPE[filters.assignee]?.text}
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  {filters.assignee !== 'all' && (
+                    <button type="button" className="btn btn-ghost" onClick={() => setParam('assignee', 'all')}>
+                      <Icon name="list" size={15} /> Bütün tapşırıqlar
+                    </button>
+                  )}
+                  <Link to="/projects" className="btn btn-primary">
+                    <Icon name="folder" size={15} /> Layihələrə keç
+                  </Link>
+                </div>
+              }
+            />
+          )}
+        </div>
       )}
 
       {tasks.length > 0 && (
         <div
-          className={`overflow-x-auto rounded-[10px] border border-line bg-surface shadow-card transition-opacity ${
-            isFetching ? 'opacity-60' : ''
-          }`}
+          className={`overflow-x-auto rounded-panel border border-line transition-opacity ${isFetching ? 'opacity-60' : ''}`}
         >
-          <table className="w-full border-collapse text-sm">
-            <thead className="max-[700px]:hidden">
+          <table className="w-full border-collapse text-[14px]">
+            <thead className="max-[720px]:hidden">
               <tr>
                 <th className={TH}>Tapşırıq</th>
                 <th className={TH}>Status</th>
@@ -249,31 +290,47 @@ export default function Tasks() {
             <tbody>
               {tasks.map((t) => {
                 const due = describeDue(t.dueDate, t.status)
+                const done = t.status === 'done'
                 return (
                   <tr key={t._id} className={TR} onClick={() => setOpenTaskId(t._id)}>
-                    <td className={`${TD} max-[700px]:col-span-2`}>
-                      <div className="grid min-w-[220px] max-[700px]:min-w-0">
-                        <button type="button" className="text-left font-medium" onClick={() => setOpenTaskId(t._id)}>
+                    <td className={`${TD} max-[720px]:col-span-2`}>
+                      <div className="grid min-w-60 gap-0.5 max-[720px]:min-w-0">
+                        <button
+                          type="button"
+                          className={`text-left font-medium wrap-anywhere ${done ? 'text-ink-2' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setOpenTaskId(t._id)
+                          }}
+                        >
                           {t.title}
                         </button>
-                        <span className="text-[13px] text-ink-2">{t.project?.name}</span>
+                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-2">
+                          <ProjectMark name={t.project?.name} size={16} />
+                          <span className="truncate">{t.project?.name}</span>
+                        </span>
                       </div>
                     </td>
                     <td className={TD}>
-                      <StatusBadge status={t.status} />
+                      <span className="inline-flex items-center gap-2 whitespace-nowrap text-[13.5px]">
+                        <StatusDot status={t.status} />
+                        {STATUS_LABEL[t.status] ?? t.status}
+                      </span>
                     </td>
-                    <td className={TD}>
+                    <td className={`${TD} max-[720px]:justify-self-end`}>
                       <PriorityBadge priority={t.priority} />
                     </td>
-                    <td className={TD}>{due ? <DueDate due={due} /> : <span className="text-ink-3">—</span>}</td>
                     <td className={TD}>
+                      {due ? <DueDate due={due} /> : <span className="text-ink-3 max-[720px]:hidden">—</span>}
+                    </td>
+                    <td className={`${TD} max-[720px]:justify-self-end`}>
                       {t.assignee ? (
-                        <span className="inline-flex min-w-0 items-center gap-2">
+                        <span className="inline-flex min-w-0 items-center gap-2 text-[13.5px]">
                           <Avatar name={t.assignee.name} size={22} />
-                          {t.assignee.name}
+                          <span className="truncate max-[720px]:hidden">{t.assignee.name}</span>
                         </span>
                       ) : (
-                        <span className="text-ink-3">—</span>
+                        <span className="text-[13px] text-ink-3">Təyin edilməyib</span>
                       )}
                     </td>
                   </tr>

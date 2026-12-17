@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useGetProjectsQuery } from '../api/projectsApi'
-import Avatar from '../components/Avatar'
+import Avatar, { ProjectMark } from '../components/Avatar'
 import { RoleBadge } from '../components/Badges'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
@@ -15,7 +15,8 @@ import Pagination from '../components/Pagination'
 import ProjectFormModal from '../components/ProjectFormModal'
 import SearchInput from '../components/SearchInput'
 import Segmented from '../components/Segmented'
-import { PageLoader } from '../components/Spinner'
+import { SkeletonCards } from '../components/Spinner'
+import { useAuth } from '../hooks/useAuth'
 import { useDebounce } from '../hooks/useDebounce'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { PROJECT_STATUSES } from '../utils/constants'
@@ -24,16 +25,86 @@ import { formatDate } from '../utils/format'
 
 const PAGE_SIZE = 12
 
+function timeAgo(date) {
+  const days = Math.floor((Date.now() - new Date(date)) / 864e5)
+  if (days < 1) return 'bu gün'
+  if (days === 1) return 'dünən'
+  if (days < 30) return `${days} gün əvvəl`
+  return formatDate(date)
+}
+
+function ProjectCard({ project: p, currentUserId }) {
+  // Sahib sizsinizsə, adınızı hər kartda təkrarlamırıq — "Sahib" nişanı bunu deyir
+  const ownedByMe = Boolean(currentUserId) && p.owner?._id === currentUserId
+
+  return (
+    <Link
+      to={`/projects/${p._id}`}
+      className="group grid min-h-44 grid-rows-[auto_1fr_auto] gap-3 rounded-panel border border-line bg-surface p-4 text-ink no-underline transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:no-underline hover:shadow-raise"
+    >
+      <div className="flex items-start gap-3">
+        <ProjectMark name={p.name} size={36} />
+        <h3 className="min-w-0 flex-1 pt-1.5 font-sans text-[15.5px] leading-snug font-semibold wrap-anywhere">
+          {p.name}
+        </h3>
+        {p.myRole && <RoleBadge role={p.myRole} />}
+      </div>
+      <p className="line-clamp-2 self-start text-[14px] text-ink-2">
+        {p.description || <span className="text-ink-3">Təsvir əlavə edilməyib</span>}
+      </p>
+      <div className="flex min-h-9 items-center gap-3 border-t border-line pt-3 text-[13px] text-ink-2">
+        {ownedByMe ? (
+          <span className="inline-flex min-w-0 flex-1 items-center gap-1.5" title="Üzvlərin sayı">
+            <Icon name="users" size={14} />
+            {p.memberCount > 1 ? `${p.memberCount} üzv` : 'Yalnız siz'}
+          </span>
+        ) : (
+          <>
+            <span className="inline-flex min-w-0 flex-1 items-center gap-2" title="Layihənin sahibi">
+              <Avatar name={p.owner?.name} size={22} />
+              <span className="truncate">{p.owner?.name}</span>
+            </span>
+            <span className="inline-flex items-center gap-1" title="Üzvlərin sayı">
+              <Icon name="users" size={14} /> {p.memberCount}
+            </span>
+          </>
+        )}
+        <span className="text-ink-3" title={`Son dəyişiklik: ${formatDate(p.updatedAt)}`}>
+          {timeAgo(p.updatedAt)}
+        </span>
+      </div>
+    </Link>
+  )
+}
+
 export default function Projects() {
   useDocumentTitle('Layihələr')
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
 
   const status = searchParams.get('status') ?? 'active'
   const page = Number(searchParams.get('page')) || 1
   const [search, setSearch] = useState(searchParams.get('search') ?? '')
   const debouncedSearch = useDebounce(search.trim())
-  const [createOpen, setCreateOpen] = useState(searchParams.get('new') === '1')
+  // ?new=1 — "Yeni layihə" pəncərəsi açıq gəlsin (ana səhifədən və yan menyudakı "+" düyməsindən)
+  const wantsNew = searchParams.get('new') === '1'
+  const [createOpenState, setCreateOpen] = useState(false)
+  const createOpen = createOpenState || wantsNew
+
+  function closeCreate() {
+    setCreateOpen(false)
+    if (wantsNew) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          next.delete('new')
+          return next
+        },
+        { replace: true },
+      )
+    }
+  }
 
   // Axtarış dəyişəndə URL-i yenilə və 1-ci səhifəyə qayıt
   useEffect(() => {
@@ -43,7 +114,6 @@ export default function Projects() {
         if (debouncedSearch) next.set('search', debouncedSearch)
         else next.delete('search')
         if ((prev.get('search') ?? '') !== debouncedSearch) next.delete('page')
-        next.delete('new')
         return next
       },
       { replace: true },
@@ -68,12 +138,13 @@ export default function Projects() {
   }
 
   const projects = data?.projects ?? []
+  const showCreateCard = status === 'active' && !debouncedSearch && projects.length > 0 && !data?.meta?.hasNextPage
 
   return (
     <Page>
       <PageHeader
         title="Layihələr"
-        subtitle="Üzv olduğunuz bütün layihələr."
+        subtitle="Üzv olduğunuz layihələr. Yeni layihə yaradıb komandanızı dəvət edə bilərsiniz."
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}>
             <Icon name="plus" size={16} /> Yeni layihə
@@ -82,85 +153,89 @@ export default function Projects() {
       />
 
       <Toolbar>
-        <SearchInput value={search} onChange={setSearch} placeholder="Layihə axtar…" />
+        <SearchInput value={search} onChange={setSearch} placeholder="Layihə adı ilə axtar" />
+        <span className="flex-1 max-sm:hidden" />
         <Segmented
-          label="Status"
+          label="Layihə statusu"
           options={PROJECT_STATUSES}
           value={status}
           onChange={(value) => updateParam('status', value)}
         />
       </Toolbar>
 
-      {isLoading && <PageLoader />}
+      {isLoading && <SkeletonCards />}
 
       {isError && (
         <div className="alert alert-error">
-          {getErrorMessage(error)}{' '}
-          <button type="button" className="link-btn" onClick={refetch}>
-            Yenidən cəhd et
-          </button>
+          <Icon name="alert" size={17} className="mt-px" />
+          <span>
+            {getErrorMessage(error)}{' '}
+            <button type="button" className="link-btn" onClick={refetch}>
+              Yenidən cəhd et
+            </button>
+          </span>
         </div>
       )}
 
       {!isLoading && !isError && projects.length === 0 && (
-        <EmptyState
-          icon="folder"
-          title={
-            debouncedSearch
-              ? 'Heç nə tapılmadı'
-              : status === 'archived'
-                ? 'Arxivdə layihə yoxdur'
-                : 'Hələ layihə yoxdur'
-          }
-          text={debouncedSearch ? 'Başqa açar söz yoxlayın.' : 'Yeni layihə yaradıb komandanızı dəvət edin.'}
-          action={
-            !debouncedSearch &&
-            status === 'active' && (
-              <button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}>
-                <Icon name="plus" size={16} /> Layihə yarat
-              </button>
-            )
-          }
-        />
+        <div className="rounded-panel border border-dashed border-line-strong">
+          <EmptyState
+            icon={debouncedSearch ? 'search' : status === 'archived' ? 'archive' : 'folder'}
+            title={
+              debouncedSearch
+                ? `"${debouncedSearch}" adlı layihə tapılmadı`
+                : status === 'archived'
+                  ? 'Arxivdə layihə yoxdur'
+                  : 'Hələ layihəniz yoxdur'
+            }
+            text={
+              debouncedSearch
+                ? 'Adı başqa cür yazmağa çalışın və ya arxivdəki layihələrə baxın.'
+                : status === 'archived'
+                  ? 'Bitmiş layihəni arxivləsəniz, burada görünəcək.'
+                  : 'Layihə yaradın, tapşırıqlar əlavə edin və komandanızı dəvət edin.'
+            }
+            action={
+              !debouncedSearch &&
+              status === 'active' && (
+                <button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}>
+                  <Icon name="plus" size={16} /> Layihə yarat
+                </button>
+              )
+            }
+          />
+        </div>
       )}
 
-      <div
-        className={`grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-3.5 transition-opacity ${
-          isFetching && !isLoading ? 'opacity-60' : ''
-        }`}
-      >
-        {projects.map((p) => (
-          <Link
-            key={p._id}
-            to={`/projects/${p._id}`}
-            className="grid min-h-40 grid-rows-[auto_1fr_auto] gap-2.5 rounded-[10px] border border-line bg-surface p-[18px] text-ink no-underline shadow-card transition hover:-translate-y-px hover:border-accent hover:no-underline"
-          >
-            <div className="flex items-start justify-between gap-2.5">
-              <h3 className="text-base font-semibold wrap-anywhere">{p.name}</h3>
-              {p.myRole && <RoleBadge role={p.myRole} />}
-            </div>
-            <p className="line-clamp-3 text-sm text-ink-2">
-              {p.description || <span className="text-ink-3">Təsvir yoxdur</span>}
-            </p>
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-line pt-2.5 text-[13.5px]">
-              <span className="inline-flex min-w-0 flex-1 items-center gap-2 text-ink-2">
-                <Avatar name={p.owner?.name} size={22} />
-                {p.owner?.name}
+      {projects.length > 0 && (
+        <div
+          className={`grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3 transition-opacity ${
+            isFetching && !isLoading ? 'opacity-60' : ''
+          }`}
+        >
+          {projects.map((p) => (
+            <ProjectCard key={p._id} project={p} currentUserId={user?._id} />
+          ))}
+          {showCreateCard && (
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="grid min-h-44 place-items-center content-center gap-2 rounded-panel border border-dashed border-line-strong text-[14px] font-medium text-ink-2 transition-colors hover:border-ink-3 hover:bg-surface-2 hover:text-ink"
+            >
+              <span className="grid size-9 place-items-center rounded-full bg-surface-3">
+                <Icon name="plus" size={18} />
               </span>
-              <span className="inline-flex items-center gap-1 text-[13px] text-ink-2">
-                <Icon name="users" size={14} /> {p.memberCount}
-              </span>
-              <span className="text-[13px] text-ink-2">{formatDate(p.updatedAt)}</span>
-            </div>
-          </Link>
-        ))}
-      </div>
+              Yeni layihə
+            </button>
+          )}
+        </div>
+      )}
 
       <Pagination meta={data?.meta} onChange={(p) => updateParam('page', String(p))} disabled={isFetching} />
 
       <ProjectFormModal
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={closeCreate}
         onSaved={(project) => navigate(`/projects/${project._id}`)}
       />
     </Page>
