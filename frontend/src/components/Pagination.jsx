@@ -4,15 +4,19 @@
  */
 import Icon from './Icon'
 
+// Props: meta (serverdən), onChange(yeniSəhifə), disabled (yüklənərkən düymələr bloklanır).
 export default function Pagination({ meta, onChange, disabled }) {
+  // Data yoxdursa və ya cəmi bir səhifədirsə — səhifələmə göstərilmir.
   if (!meta || meta.totalPages <= 1) return null
 
+  // from–to — göstərilən elementlərin aralığı (məs. 21–40). Son səhifədə to cəmdən böyük olmasın — Math.min.
   const from = meta.limit ? (meta.page - 1) * meta.limit + 1 : null
   const to = meta.limit ? Math.min(meta.page * meta.limit, meta.total) : null
 
   return (
     <nav className="flex flex-wrap items-center justify-between gap-3 pt-1" aria-label="Səhifələr">
       <p className="text-[13.5px] text-ink-2 tabular-nums">
+        {/* limit məlumdursa "21–40 / 135", yoxsa "Səhifə 2 / 7" */}
         {from ? (
           <>
             <span className="font-medium text-ink">

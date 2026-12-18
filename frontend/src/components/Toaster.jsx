@@ -7,19 +7,24 @@ import { useDispatch, useSelector } from 'react-redux'
 import { dismissToast } from '../redux/uiSlice'
 import Icon from './Icon'
 
+// Hər növün ekranda qalma müddəti (ms). Xəta daha uzun qalır — oxumağa vaxt lazımdır.
 const DURATION = { success: 3500, info: 4500, error: 7000 }
 
+// Hər növ üçün ikon və rəng.
 const TONE = {
   success: { icon: 'checkCircle', color: 'text-success' },
   info: { icon: 'info', color: 'text-accent' },
   error: { icon: 'alert', color: 'text-danger' },
 }
 
+// Toast — bir bildiriş. paused — siçan üstündədirsə taymer dayanır.
 function Toast({ toast }) {
   const dispatch = useDispatch()
   const [paused, setPaused] = useState(false)
   const tone = TONE[toast.type] ?? TONE.info
 
+  // Müddət bitəndə bildiriş silinir. paused olanda taymer qurulmur; siçan çıxanda effekt yenidən
+  // işləyir və taymer tam müddətdən başlayır.
   useEffect(() => {
     if (paused) return
     const id = setTimeout(() => dispatch(dismissToast(toast.id)), DURATION[toast.type] ?? 4000)
@@ -27,6 +32,7 @@ function Toast({ toast }) {
   }, [dispatch, toast.id, toast.type, paused])
 
   return (
+    // role="alert" — ekran oxuyucu dərhal oxuyur (xətalar); role="status" — sakit, növbəsi çatanda.
     <div
       className="pointer-events-auto flex animate-pop items-start gap-3 rounded-card border border-line bg-surface py-2.5 pr-1.5 pl-3.5 shadow-pop"
       role={toast.type === 'error' ? 'alert' : 'status'}
@@ -47,7 +53,10 @@ function Toast({ toast }) {
   )
 }
 
+// Toaster — bildirişlər konteyneri. pointer-events-none — boş hissə altındakı səhifəyə klikləri
+// bloklamasın (hər bildirişin özü pointer-events-auto-dur). aria-live="polite" — yeni bildirişlər elan olunur.
 export default function Toaster() {
+  // Redux-dakı bildirişlər (uiSlice).
   const toasts = useSelector((state) => state.ui.toasts)
   return (
     <div

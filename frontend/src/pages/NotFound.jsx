@@ -5,6 +5,8 @@ import { Link } from 'react-router'
 import Icon, { Logo } from '../components/Icon'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
+// NotFound — heç bir marşruta uyğun gəlməyən ünvan üçün.
+// grid-rows-[auto_1fr] — yuxarıda loqo, qalan hissədə məzmun ortada.
 export default function NotFound() {
   useDocumentTitle('Səhifə tapılmadı')
   return (

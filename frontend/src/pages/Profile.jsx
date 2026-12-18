@@ -19,6 +19,7 @@ import { useToast } from '../hooks/useToast'
 import { PASSWORD_RULES } from '../utils/constants'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
 
+// Section — profil bölməsi: solda başlıq və izah, sağda məzmun. md-dən genişdə iki sütun, dar ekranda alt-alta.
 function Section({ title, description, children, danger = false }) {
   return (
     <section className="grid gap-x-10 gap-y-4 border-t border-line pt-7 md:grid-cols-[240px_minmax(0,1fr)]">
@@ -31,12 +32,15 @@ function Section({ title, description, children, danger = false }) {
   )
 }
 
+// ProfileForm — ad dəyişmə forması.
 function ProfileForm({ user }) {
   const [name, setName] = useState(user?.name ?? '')
   const [updateMe, { isLoading, error }] = useUpdateMeMutation()
   const toast = useToast()
+  // changed — ad həqiqətən dəyişibsə "Yadda saxla" aktiv olur.
   const changed = name.trim() !== user?.name
 
+  // usersApi.updateMe həm keşi (getMe), həm də auth state-dəki adı yeniləyir.
   async function submit(e) {
     e.preventDefault()
     if (name.trim().length < 2) return
@@ -63,6 +67,7 @@ function ProfileForm({ user }) {
       <label className="field">
         <span>E-poçt</span>
         <span className="relative flex items-center">
+          {/* E-poçt yalnız göstərilir, dəyişdirilmir (disabled) */}
           <input value={user?.email ?? ''} disabled className="pr-9" />
           <Icon name="lock" size={15} className="pointer-events-none absolute right-3 text-ink-3" />
         </span>
@@ -82,7 +87,9 @@ function ProfileForm({ user }) {
   )
 }
 
+// PasswordForm — şifrə dəyişmə forması.
 function PasswordForm() {
+  // empty — formanın boş vəziyyəti (uğurdan sonra sıfırlamaq üçün).
   const empty = { currentPassword: '', newPassword: '', confirm: '' }
   const [form, setForm] = useState(empty)
   const [localError, setLocalError] = useState('')
@@ -94,6 +101,7 @@ function PasswordForm() {
   async function submit(e) {
     e.preventDefault()
     const { currentPassword, newPassword, confirm } = form
+    // every — bütün qaydalar ödənilirmi? Bu yoxlamalar serverə getməzdən əvvəldir.
     if (!PASSWORD_RULES.every((r) => r.test(newPassword))) {
       setLocalError('Yeni şifrə ən azı 8 simvol, bir hərf və bir rəqəmdən ibarət olmalıdır')
       return
@@ -104,6 +112,8 @@ function PasswordForm() {
     }
     setLocalError('')
     try {
+      // confirm serverə göndərilmir — yalnız lokal yoxlama üçündür.
+      // Uğurlu olsa usersApi yeni access token-i store-a yazır, istifadəçi bu cihazda sistemdə qalır.
       await changePassword({ currentPassword, newPassword }).unwrap()
       toast.success('Şifrə dəyişdirildi. Digər cihazlardakı sessiyalar bağlandı.')
       setForm(empty)
@@ -112,6 +122,7 @@ function PasswordForm() {
     }
   }
 
+  // Yalnız bir mesaj göstərilir: lokal xəta → yeni şifrə xətası → hazırkı şifrə xətası → ümumi xəta.
   const serverErrors = getFieldErrors(error)
   const message =
     localError || serverErrors.newPassword || serverErrors.currentPassword || (error ? getErrorMessage(error) : '')
@@ -143,6 +154,7 @@ function PasswordForm() {
           maxLength={72}
           required
         />
+        {/* Qaydalar yalnız yazmağa başlayanda görünür */}
         {form.newPassword && <PasswordRules password={form.newPassword} />}
       </label>
       <label className="field">
@@ -168,6 +180,9 @@ function PasswordForm() {
   )
 }
 
+// ─────────────────────────────────────────────────────────────
+// Profile — profil səhifəsi: şəxsi məlumatlar, şifrə, tema və sessiyalar.
+// ─────────────────────────────────────────────────────────────
 export default function Profile() {
   useDocumentTitle('Profil')
   const { user } = useAuth()
@@ -175,6 +190,8 @@ export default function Profile() {
   const [logoutAll, { isLoading }] = useLogoutAllMutation()
   const navigate = useNavigate()
 
+  // Bütün cihazlardan çıxış. .catch(() => { }) — server cavab verməsə də davam edilir:
+  // authApi-dəki clearSession lokal sessiyanı onsuz da təmizləyir.
   async function handleLogoutAll() {
     await logoutAll()
       .unwrap()
@@ -197,6 +214,7 @@ export default function Profile() {
 
       <div className="grid gap-7">
         <Section title="Şəxsi məlumatlar" description="Adınız layihə üzvlərinə, tapşırıqlarda və şərhlərdə görünür.">
+          {/* key={user?.name} — ad dəyişəndə React formanı sıfırdan yaradır, input-un ilkin dəyəri yenilənir */}
           <ProfileForm key={user?.name} user={user} />
         </Section>
 

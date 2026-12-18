@@ -10,6 +10,9 @@ import { Spinner } from '../components/Spinner'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getErrorMessage } from '../utils/errors'
 
+// ─────────────────────────────────────────────────────────────
+// Login — giriş səhifəsi.
+// ─────────────────────────────────────────────────────────────
 export default function Login() {
   useDocumentTitle('Giriş')
   const [form, setForm] = useState({ email: '', password: '' })
@@ -17,12 +20,15 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
 
+  // set("email") — həmin sahə üçün onChange funksiyası qaytarır.
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
   async function handleSubmit(e) {
     e.preventDefault()
     try {
       await login({ email: form.email.trim(), password: form.password }).unwrap()
+      // Uğurlu girişdən sonra: istifadəçi qorunan səhifədən gəlibsə (ProtectedRoute yadda saxlayıb) ora,
+      // yoxsa ana səhifəyə. Token və istifadəçi artıq authApi-dəki storeCredentials ilə yazılıb.
       navigate(location.state?.from ?? '/', { replace: true })
     } catch {
       // xəta aşağıda göstərilir
@@ -39,7 +45,9 @@ export default function Login() {
         </>
       }
     >
+      {/* Burada noValidate yoxdur: brauzerin öz yoxlaması (required, type="email") işləyir */}
       <form className="grid gap-4" onSubmit={handleSubmit}>
+        {/* Xəta mesajı (məs. "E-poçt və ya şifrə yanlışdır.") */}
         {error && (
           <div className="alert alert-error" role="alert">
             <Icon name="alert" size={17} className="mt-px" />

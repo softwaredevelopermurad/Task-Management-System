@@ -13,9 +13,11 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { PASSWORD_RULES } from '../utils/constants'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
 
+// validate — lokal yoxlama. Xətaları { sahə: mesaj } obyekti kimi qaytarır; boş obyekt — hər şey qaydasındadır.
 function validate({ name, email, password, confirm }) {
   const errors = {}
   if (name.trim().length < 2) errors.name = 'Ad ən azı 2 simvol olmalıdır'
+  // Sadə e-poçt yoxlaması: "boşluqsuz mətn @ boşluqsuz mətn . boşluqsuz mətn". Dəqiq yoxlamanı backend edir.
   if (!/^\S+@\S+\.\S+$/.test(email.trim())) errors.email = 'E-poçtu tam yazın, məs.: ad@sirket.az'
   if (!PASSWORD_RULES.every((r) => r.test(password))) errors.password = 'Şifrə aşağıdakı tələblərə cavab vermir'
   if (confirm !== password) errors.confirm = 'Şifrələr eyni deyil'
@@ -31,6 +33,9 @@ function FieldError({ children }) {
   )
 }
 
+// ─────────────────────────────────────────────────────────────
+// Register — qeydiyyat səhifəsi.
+// ─────────────────────────────────────────────────────────────
 export default function Register() {
   useDocumentTitle('Qeydiyyat')
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
@@ -38,6 +43,9 @@ export default function Register() {
   const [register, { isLoading, error }] = useRegisterMutation()
   const navigate = useNavigate()
 
+  // Sahəni yenilə və həmin sahənin xətası varsa sil.
+  // ({ [field]: _removed, ...rest }) => rest — obyektdən bir açarı çıxarmaq üsulu:
+  // field açarı ayrılır (_removed), qalanlar (rest) yeni state olur.
   const set = (field) => (e) => {
     setForm((f) => ({ ...f, [field]: e.target.value }))
     if (errors[field]) setErrors(({ [field]: _removed, ...rest }) => rest)
@@ -45,21 +53,25 @@ export default function Register() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    // Lokal xəta varsa serverə sorğu göndərilmir.
     const localErrors = validate(form)
     setErrors(localErrors)
     if (Object.keys(localErrors).length) return
 
     try {
       await register({ name: form.name.trim(), email: form.email.trim(), password: form.password }).unwrap()
+      // authApi-dəki storeCredentials istifadəçini artıq daxil edib — ana səhifəyə keçid.
       navigate('/', { replace: true })
     } catch {
       // xəta aşağıda göstərilir
     }
   }
 
+  // Sahə xətası: əvvəl lokal, sonra serverin. generalError — heç bir sahəyə aid olmayan server xətası.
   const serverFieldErrors = getFieldErrors(error)
   const fieldError = (f) => errors[f] || serverFieldErrors[f]
   const generalError = error && !Object.keys(serverFieldErrors).length ? getErrorMessage(error) : ''
+  // Təkrar şifrə eynidirsə yaşıl "Şifrələr eynidir" göstərilir.
   const confirmMatches = form.confirm && form.confirm === form.password
 
   return (
@@ -72,6 +84,7 @@ export default function Register() {
         </>
       }
     >
+      {/* noValidate — brauzerin öz xəta baloncukları yox, bizim mesajlar göstərilir */}
       <form className="grid gap-3.5" onSubmit={handleSubmit} noValidate>
         {generalError && (
           <div className="alert alert-error" role="alert">
@@ -112,6 +125,7 @@ export default function Register() {
             maxLength={72}
             aria-invalid={Boolean(fieldError('password'))}
           />
+          {/* Qaydalar yazdıqca canlı yoxlanılır */}
           <PasswordRules password={form.password} />
           {serverFieldErrors.password && <FieldError>{serverFieldErrors.password}</FieldError>}
         </label>
@@ -124,6 +138,7 @@ export default function Register() {
             maxLength={72}
             aria-invalid={Boolean(fieldError('confirm'))}
           />
+          {/* Xəta varsa — xəta; yoxsa şifrələr eynidirsə — yaşıl təsdiq */}
           {fieldError('confirm') ? (
             <FieldError>{fieldError('confirm')}</FieldError>
           ) : (

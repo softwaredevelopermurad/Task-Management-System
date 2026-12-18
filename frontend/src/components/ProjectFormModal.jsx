@@ -11,19 +11,27 @@ import Icon from './Icon'
 import Modal from './Modal'
 import { Spinner } from './Spinner'
 
+// ─────────────────────────────────────────────────────────────
+// ProjectForm — forma: project verilibsə redaktə, yoxsa yeni layihə.
+// onDone(saved) — uğurlu yadda saxlamadan sonra, onCancel — "Ləğv et".
+// ─────────────────────────────────────────────────────────────
 function ProjectForm({ project, onDone, onCancel }) {
   const isEdit = Boolean(project)
   const [name, setName] = useState(project?.name ?? '')
   const [description, setDescription] = useState(project?.description ?? '')
   const [localError, setLocalError] = useState('')
+  // Hər iki mutation hook-u həmişə çağırılır (hook-ları şərtlə çağırmaq olmaz), lazım olan aşağıda seçilir.
   const [createProject, createState] = useCreateProjectMutation()
   const [updateProject, updateState] = useUpdateProjectMutation()
   const toast = useToast()
 
+  // Hansı rejimdəyiksə, həmin mutation-un vəziyyəti götürülür.
   const { isLoading, error } = isEdit ? updateState : createState
   const fieldErrors = getFieldErrors(error)
+  // Xəta var, amma heç bir sahəyə aid deyilsə — formanın yuxarısında ümumi mesaj.
   const generalError = error && !Object.keys(fieldErrors).length ? getErrorMessage(error) : ''
 
+  // Əvvəl lokal yoxlama (ad ən azı 2 simvol), sonra serverə göndərmə.
   async function handleSubmit(e) {
     e.preventDefault()
     if (name.trim().length < 2) {
@@ -33,6 +41,7 @@ function ProjectForm({ project, onDone, onCancel }) {
     setLocalError('')
     const body = { name: name.trim(), description: description.trim() }
     try {
+      // Redaktədə id + sahələr, yaratmada yalnız sahələr göndərilir. unwrap() serverin qaytardığı layihəni verir.
       const saved = isEdit
         ? await updateProject({ id: project._id, ...body }).unwrap()
         : await createProject(body).unwrap()
@@ -43,9 +52,11 @@ function ProjectForm({ project, onDone, onCancel }) {
     }
   }
 
+  // Lokal xəta üstündür, yoxdursa serverin "name" xətası.
   const nameError = localError || fieldErrors.name
 
   return (
+    // noValidate — brauzerin öz xəta baloncukları söndürülür, xətaları özümüz göstəririk.
     <form className="grid gap-5" onSubmit={handleSubmit} noValidate>
       {generalError && (
         <div className="alert alert-error">
@@ -57,6 +68,7 @@ function ProjectForm({ project, onDone, onCancel }) {
       <div className="flex items-end gap-3">
         {/* Nişan addan yaranır — yazdıqca necə görünəcəyini göstəririk */}
         <ProjectMark name={name.trim() || '?'} size={40} />
+        {/* data-autofocus — Modal açılanda fokus bu sahəyə verilir (Modal.jsx) */}
         <label className="field flex-1">
           <span>Layihənin adı</span>
           <input
@@ -90,6 +102,7 @@ function ProjectForm({ project, onDone, onCancel }) {
         {fieldErrors.description && <small className="field-error">{fieldErrors.description}</small>}
       </label>
 
+      {/* -mx-5 -mb-5 — Modal gövdəsinin daxili boşluğunu (p-5) "yeyir": düymə paneli kənarlara qədər uzanır */}
       <div className="-mx-5 -mb-5 flex justify-end gap-2 border-t border-line bg-surface-2 px-5 py-3">
         <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={isLoading}>
           Ləğv et
@@ -103,14 +116,20 @@ function ProjectForm({ project, onDone, onCancel }) {
   )
 }
 
+// ─────────────────────────────────────────────────────────────
+// ProjectFormModal — props: open, project (redaktə üçün), onClose, onSaved (istəyə bağlı).
+// ─────────────────────────────────────────────────────────────
 export default function ProjectFormModal({ open, project, onClose, onSaved }) {
   return (
     <Modal open={open} onClose={onClose} title={project ? 'Layihəni redaktə et' : 'Yeni layihə'}>
+      {/* open && — forma yalnız pəncərə açıq olanda yaradılır: hər açılışda state sıfırdan başlayır */}
+      {/* (əvvəlki yazılar və xətalar qalmır). */}
       {open && (
         <ProjectForm
           project={project}
           onCancel={onClose}
           onDone={(saved) => {
+            // "?.()" — onSaved verilməyibsə çağırılmır.
             onSaved?.(saved)
             onClose()
           }}

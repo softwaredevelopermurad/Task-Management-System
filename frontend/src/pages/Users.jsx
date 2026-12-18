@@ -18,6 +18,7 @@ import { useToast } from '../hooks/useToast'
 import { getErrorMessage } from '../utils/errors'
 import { formatDate, formatDateTime } from '../utils/format'
 
+// Rol filtri. value: "" — hamısı (parametr göndərilmir).
 const ROLE_FILTERS = [
   { value: '', label: 'Hamısı' },
   { value: 'user', label: 'İstifadəçilər' },
@@ -33,6 +34,8 @@ const TR =
 /** Aktiv / deaktiv açarı */
 function Switch({ checked, disabled, onChange, label }) {
   return (
+    // role="switch" + aria-checked — ekran oxuyucu bunu açar (on/off) kimi oxuyur.
+    // İçəridəki dairə checked olanda translate-x-4 ilə sağa sürüşür.
     <button
       type="button"
       role="switch"
@@ -55,6 +58,9 @@ function Switch({ checked, disabled, onChange, label }) {
   )
 }
 
+// ─────────────────────────────────────────────────────────────
+// Users — [Admin] istifadəçilər. Bu səhifəyə yalnız admin girə bilir (RouteGuards → AdminRoute).
+// ─────────────────────────────────────────────────────────────
 export default function Users() {
   useDocumentTitle('İstifadəçilər')
   const { user: me } = useAuth()
@@ -62,9 +68,11 @@ export default function Users() {
   const [search, setSearch] = useState('')
   const [role, setRole] = useState('')
   const [page, setPage] = useState(1)
+  // pendingId — hazırda dəyişdirilən istifadəçi (onun sətrindəki idarəetmələr bloklanır).
   const [pendingId, setPendingId] = useState(null)
   const debouncedSearch = useDebounce(search.trim())
 
+  // Burada filtrlər URL-də yox, state-də saxlanılır (səhifə yenilənəndə sıfırlanır).
   const { data, isLoading, isFetching, isError, error } = useGetUsersQuery({
     page,
     limit: 20,
@@ -74,6 +82,7 @@ export default function Users() {
   })
   const [updateUser] = useUpdateUserMutation()
 
+  // Rol və aktivlik dəyişməsi üçün ortaq funksiya. finally — nəticədən asılı olmayaraq kilidi açır.
   async function change(id, body, message) {
     setPendingId(id)
     try {
@@ -99,6 +108,7 @@ export default function Users() {
         <SearchInput
           value={search}
           onChange={(value) => {
+            // Axtarış dəyişəndə 1-ci səhifəyə qayıdılır.
             setSearch(value)
             setPage(1)
           }}
@@ -130,6 +140,7 @@ export default function Users() {
         </div>
       )}
 
+      {/* data && — "heç kim tapılmadı" yalnız cavab gələndən sonra (yüklənərkən yox) */}
       {data && users.length === 0 && (
         <div className="rounded-panel border border-dashed border-line-strong">
           <EmptyState icon="search" title="Heç kim tapılmadı" text="Axtarışı dəyişin və ya rol filtrini söndürün." />
@@ -152,6 +163,7 @@ export default function Users() {
             </thead>
             <tbody>
               {users.map((u) => {
+                // isMe — admin öz rolunu və hesabını dəyişə bilməz (özünü təsadüfən bloklamasın). busy — sorğu gedir.
                 const isMe = u._id === me?._id
                 const busy = pendingId === u._id
                 return (
@@ -195,6 +207,7 @@ export default function Users() {
                       />
                     </td>
                     <td className={`${TD} text-[13.5px] text-ink-2 max-[720px]:text-[12.5px]`}>
+                      {/* Dar ekranda cədvəl başlığı yoxdur, ona görə etiket xananın içində yazılır */}
                       <span className="text-ink-3 min-[721px]:hidden">Son giriş: </span>
                       {u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Heç vaxt'}
                     </td>

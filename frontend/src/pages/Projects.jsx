@@ -23,8 +23,10 @@ import { PROJECT_STATUSES } from '../utils/constants'
 import { getErrorMessage } from '../utils/errors'
 import { formatDate } from '../utils/format'
 
+// Bir səhifədə 12 layihə (2, 3 və 4 sütunlu şəbəkəyə bərabər bölünür).
 const PAGE_SIZE = 12
 
+// "bu gün", "dünən", "5 gün əvvəl"; 30 gündən çox — tarixin özü.
 function timeAgo(date) {
   const days = Math.floor((Date.now() - new Date(date)) / 864e5)
   if (days < 1) return 'bu gün'
@@ -33,11 +35,14 @@ function timeAgo(date) {
   return formatDate(date)
 }
 
+// ProjectCard — layihə kartı. Kartın hamısı bir linkdir: istənilən yerinə klik layihəni açır.
 function ProjectCard({ project: p, currentUserId }) {
   // Sahib sizsinizsə, adınızı hər kartda təkrarlamırıq — "Sahib" nişanı bunu deyir
+  // Boolean(currentUserId) — istifadəçi yoxdursa undefined === undefined "true" verməsin deyə.
   const ownedByMe = Boolean(currentUserId) && p.owner?._id === currentUserId
 
   return (
+    // grid-rows-[auto_1fr_auto] — başlıq, təsvir (boş yeri tutur), alt sətir: alt sətirlər eyni xəttə düşür.
     <Link
       to={`/projects/${p._id}`}
       className="group grid min-h-44 grid-rows-[auto_1fr_auto] gap-3 rounded-panel border border-line bg-surface p-4 text-ink no-underline transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:no-underline hover:shadow-raise"
@@ -53,6 +58,7 @@ function ProjectCard({ project: p, currentUserId }) {
         {p.description || <span className="text-ink-3">Təsvir əlavə edilməyib</span>}
       </p>
       <div className="flex min-h-9 items-center gap-3 border-t border-line pt-3 text-[13px] text-ink-2">
+        {/* Sahib sizsinizsə — yalnız üzv sayı; yoxsa sahibin adı və üzv sayı */}
         {ownedByMe ? (
           <span className="inline-flex min-w-0 flex-1 items-center gap-1.5" title="Üzvlərin sayı">
             <Icon name="users" size={14} />
@@ -77,21 +83,29 @@ function ProjectCard({ project: p, currentUserId }) {
   )
 }
 
+// ─────────────────────────────────────────────────────────────
+// Projects — layihələr siyahısı.
+// ─────────────────────────────────────────────────────────────
 export default function Projects() {
   useDocumentTitle('Layihələr')
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const { user } = useAuth()
 
+  // Filtrlər URL-dən oxunur. Number(...) || 1 — page yoxdursa və ya rəqəm deyilsə 1.
   const status = searchParams.get('status') ?? 'active'
   const page = Number(searchParams.get('page')) || 1
+  // search — input-un dərhal dəyəri; debouncedSearch — 400 ms sonrakı dəyər (sorğu və URL üçün).
   const [search, setSearch] = useState(searchParams.get('search') ?? '')
   const debouncedSearch = useDebounce(search.trim())
   // ?new=1 — "Yeni layihə" pəncərəsi açıq gəlsin (ana səhifədən və yan menyudakı "+" düyməsindən)
   const wantsNew = searchParams.get('new') === '1'
   const [createOpenState, setCreateOpen] = useState(false)
+  // Pəncərə ya düymə ilə (state), ya da URL-dəki ?new=1 ilə açılır.
   const createOpen = createOpenState || wantsNew
 
+  // Bağlayanda ?new=1 URL-dən silinir, yoxsa pəncərə yenidən açılardı.
+  // replace: true — brauzer tarixçəsinə yeni qeyd əlavə olunmur.
   function closeCreate() {
     setCreateOpen(false)
     if (wantsNew) {
@@ -107,12 +121,14 @@ export default function Projects() {
   }
 
   // Axtarış dəyişəndə URL-i yenilə və 1-ci səhifəyə qayıt
+  // setSearchParams funksiya da qəbul edir: əvvəlki parametrlərdən yenisi düzəldilir, digər filtrlər itmir.
   useEffect(() => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev)
         if (debouncedSearch) next.set('search', debouncedSearch)
         else next.delete('search')
+        // Axtarış həqiqətən dəyişibsə 1-ci səhifəyə qayıdılır (yoxsa 5-ci səhifədə nəticə olmaya bilər).
         if ((prev.get('search') ?? '') !== debouncedSearch) next.delete('page')
         return next
       },
@@ -120,6 +136,7 @@ export default function Projects() {
     )
   }, [debouncedSearch, setSearchParams])
 
+  // search boşdursa undefined — baseApi-dəki paramsSerializer onu URL-ə yazmır.
   const { data, isLoading, isFetching, isError, error, refetch } = useGetProjectsQuery({
     page,
     limit: PAGE_SIZE,
@@ -127,6 +144,7 @@ export default function Projects() {
     search: debouncedSearch || undefined,
   })
 
+  // Bir URL parametrini dəyiş. Səhifədən başqa hər filtr dəyişəndə səhifə sıfırlanır.
   function updateParam(key, value) {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -138,6 +156,7 @@ export default function Projects() {
   }
 
   const projects = data?.projects ?? []
+  // Siyahının sonunda "Yeni layihə" kartı: aktiv tabda, axtarış yoxdursa və son səhifədəyiksə.
   const showCreateCard = status === 'active' && !debouncedSearch && projects.length > 0 && !data?.meta?.hasNextPage
 
   return (
@@ -163,6 +182,7 @@ export default function Projects() {
         />
       </Toolbar>
 
+      {/* İlk yükləmə — kart skeletləri */}
       {isLoading && <SkeletonCards />}
 
       {isError && (
@@ -177,6 +197,7 @@ export default function Projects() {
         </div>
       )}
 
+      {/* Boş vəziyyət: axtarış nəticəsiz, arxiv boş və ya heç layihə yoxdur — hər birinin öz mesajı */}
       {!isLoading && !isError && projects.length === 0 && (
         <div className="rounded-panel border border-dashed border-line-strong">
           <EmptyState
@@ -207,6 +228,7 @@ export default function Projects() {
         </div>
       )}
 
+      {/* auto-fill + minmax(300px, 1fr) — sütun sayı ekran eninə görə özü dəyişir. Yenilənərkən solğunlaşır. */}
       {projects.length > 0 && (
         <div
           className={`grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3 transition-opacity ${isFetching && !isLoading ? 'opacity-60' : ''
@@ -230,8 +252,10 @@ export default function Projects() {
         </div>
       )}
 
+      {/* Səhifələmə; meta yoxdursa və ya bir səhifədirsə heç nə çəkmir */}
       <Pagination meta={data?.meta} onChange={(p) => updateParam('page', String(p))} disabled={isFetching} />
 
+      {/* Layihə yaradılandan sonra onun səhifəsinə keçid */}
       <ProjectFormModal
         open={createOpen}
         onClose={closeCreate}

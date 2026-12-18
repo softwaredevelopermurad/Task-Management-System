@@ -2,6 +2,12 @@
  * components/Icon.jsx — sadə xətti ikonlar (əlavə kitabxana lazım deyil)
  * İstifadə: <Icon name="plus" />  ·  ölçü: size={16}  ·  xətt qalınlığı: stroke={2}
  */
+// ─────────────────────────────────────────────────────────────
+// PATHS — hər ikonun SVG "path" təsviri (<path d="...">). Hamısı 24×24 koordinatlarda çəkilib.
+// Əsas komandalar: M — nöqtəyə keç, L/H/V — xətt (üfüqi/şaquli), A — qövs, Z — fiquru bağla.
+// Böyük hərf — mütləq koordinat, kiçik hərf — əvvəlki nöqtəyə nisbətən.
+// Yeni ikon əlavə etmək üçün bura yeni açar və path yazmaq kifayətdir.
+// ─────────────────────────────────────────────────────────────
 const PATHS = {
   home: 'M4 10.2 12 4l8 6.2V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z',
   folder: 'M3.5 7a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z',
@@ -50,9 +56,22 @@ const PATHS = {
   arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
 }
 
+// ─────────────────────────────────────────────────────────────
+// Icon — ikon komponenti.
+//   name      — PATHS-dakı açar
+//   size      — ölçü (px)
+//   stroke    — xəttin qalınlığı
+//   className — əlavə klasslar (məs. rəng: "text-accent")
+//   title     — verilsə ikon mənalı sayılır və ekran oxuyucu onu oxuyur
+// ─────────────────────────────────────────────────────────────
 export default function Icon({ name, size = 18, stroke = 1.75, className = '', title }) {
+  // Belə ikon yoxdursa heç nə çəkilmir (xəta vermir).
   const d = PATHS[name]
   if (!d) return null
+  // viewBox="0 0 24 24" — path-lərin koordinat sistemi; width/height real ölçüdür, ikon miqyaslanır.
+  // fill="none" + stroke="currentColor" — ikon dolu deyil, xətlə çəkilir; rəngi valideynin mətn rəngidir.
+  // "more" və "dots" nöqtələrdən ibarətdir — xətt qalın (2.8) olmalıdır ki, nöqtələr görünsün.
+  // title varsa: role="img" (mənalı şəkil); yoxdursa: aria-hidden (bəzək).
   return (
     <svg
       className={`shrink-0 ${className}`}
@@ -81,7 +100,9 @@ export default function Icon({ name, size = 18, stroke = 1.75, className = '', t
 export function LogoMark({ size = 28 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
+      {/* Fon: 32×32 kvadrat, rx="9" — künclərin yumruluğu. Rəng temanın vurğu rəngidir. */}
       <rect width="32" height="32" rx="9" fill="var(--c-accent)" />
+      {/* Üç "kart": hər biri 3.5px sağa, 5.5px aşağı sürüşür və getdikcə tündləşir (0.5 → 0.75 → 1) */}
       <rect x="7" y="8.5" width="11" height="4" rx="2" fill="var(--c-on-accent)" opacity="0.5" />
       <rect x="10.5" y="14" width="11" height="4" rx="2" fill="var(--c-on-accent)" opacity="0.75" />
       <rect x="14" y="19.5" width="11" height="4" rx="2" fill="var(--c-on-accent)" />
@@ -89,6 +110,7 @@ export function LogoMark({ size = 28 }) {
   )
 }
 
+// Logo — nişan + "TaskFlow" yazısı yan-yana.
 export function Logo({ size = 28, className = '' }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>

@@ -6,6 +6,16 @@ import Icon from './Icon'
 import Modal from './Modal'
 import { Spinner } from './Spinner'
 
+// ─────────────────────────────────────────────────────────────
+// ConfirmDialog — təsdiq pəncərəsi. Props (default dəyərlər destructuring-də verilib):
+//   open         — açıqdır?
+//   title        — başlıq (default "Əminsiniz?")
+//   message      — izah mətni
+//   confirmLabel — təsdiq düyməsinin yazısı
+//   danger       — təhlükəli əməliyyat: qırmızı düymə və xəbərdarlıq ikonu
+//   loading      — əməliyyat gedir: düymələr bloklanır, spinner görünür
+//   onConfirm    — təsdiq basılanda, onClose — bağlananda
+// ─────────────────────────────────────────────────────────────
 export default function ConfirmDialog({
   open,
   title = 'Əminsiniz?',
@@ -16,6 +26,8 @@ export default function ConfirmDialog({
   onConfirm,
   onClose,
 }) {
+  // Modal üzərində qurulub. busy={loading} — əməliyyat gedərkən pəncərə Esc və ya fon kliki ilə bağlanmır.
+  // footer — pəncərənin alt paneli. <>...</> — Fragment: əlavə DOM elementi yaratmadan bir neçə elementi qruplaşdırır.
   return (
     <Modal
       open={open}
@@ -25,6 +37,7 @@ export default function ConfirmDialog({
       busy={loading}
       footer={
         <>
+          {/* Əməliyyat gedərkən (loading) hər iki düymə bloklanır — iki dəfə basılmasın */}
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>
             Ləğv et
           </button>
@@ -40,6 +53,7 @@ export default function ConfirmDialog({
         </>
       }
     >
+      {/* Gövdə: danger olanda solda qırmızı ikon, sağda mesaj */}
       <div className="flex items-start gap-3.5">
         {danger && (
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">

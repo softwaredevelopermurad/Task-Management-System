@@ -24,6 +24,7 @@ import { statusStyle, TASK_STATUSES } from '../utils/constants'
 import { getErrorMessage } from '../utils/errors'
 import { describeDue } from '../utils/format'
 
+// Saata görə salamlama. getHours() — yerli saat (0–23).
 function greeting() {
   const h = new Date().getHours()
   if (h < 5) return 'Gecəniz xeyrə qalsın'
@@ -33,34 +34,45 @@ function greeting() {
 }
 
 // Bəzi brauzerlərdə "az" lokalı yoxdur — adları özümüz yazırıq
+// getDay() bazar gününü 0 qaytarır, ona görə massiv "Bazar" ilə başlayır.
 const WEEKDAYS = ['Bazar', 'Bazar ertəsi', 'Çərşənbə axşamı', 'Çərşənbə', 'Cümə axşamı', 'Cümə', 'Şənbə']
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avqust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr']
 
+// Nümunə: "Cümə, 18 dekabr".
 function today() {
   const d = new Date()
   return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`
 }
 
+// 864e5 = 86 400 000 ms = 1 gün.
 const DAY = 864e5
+// Tarixin gecə yarısı (00:00). new Date(d) — surət yaradılır ki, orijinal dəyişməsin;
+// setHours millisaniyə qaytarır, ona görə nəticə yenidən new Date(...) ilə tarixə çevrilir.
 const startOfDay = (d) => new Date(new Date(d).setHours(0, 0, 0, 0))
 
 /** Gündəm qrupları: Gecikir → Bu gün → Sabah → Bu həftə */
 function groupByDay(tasks) {
+  // Dörd qrup; tone — başlığın rəngi.
   const groups = [
     { key: 'overdue', label: 'Gecikir', tone: 'text-danger', items: [] },
     { key: 'today', label: 'Bu gün', tone: 'text-ink', items: [] },
     { key: 'tomorrow', label: 'Sabah', tone: 'text-ink', items: [] },
     { key: 'later', label: 'Bu həftə', tone: 'text-ink', items: [] },
   ]
+  // base — bu günün 00:00-ı. diff — son tarixə neçə gün qalıb (mənfi — keçib).
+  // Math.round — yay/qış saatı keçidindəki 23 və ya 25 saatlıq günlərdə də düz nəticə versin.
   const base = startOfDay(Date.now())
   for (const t of tasks) {
     const diff = Math.round((startOfDay(t.dueDate) - base) / DAY)
+    // Qrup indeksi: < 0 → Gecikir, 0 → Bu gün, 1 → Sabah, qalanı → Bu həftə.
     const g = diff < 0 ? 0 : diff === 0 ? 1 : diff === 1 ? 2 : 3
     groups[g].items.push(t)
   }
+  // Boş qruplar göstərilmir.
   return groups.filter((g) => g.items.length)
 }
 
+// Yüklənərkən səhifənin "skeleti" — real düzülüşü təkrarlayır ki, data gələndə səhifə oynamasın.
 function HomeSkeleton() {
   return (
     <Page>
@@ -79,6 +91,7 @@ function HomeSkeleton() {
 
 /* ---------------- Yeni istifadəçi: İşə başlayın ---------------- */
 
+// Step — "İşə başlayın" kartlarından biri. done — tamamlanıbsa yaşıl ✓ və başlığın üstündən xətt.
 function Step({ number, done, title, text, action }) {
   return (
     <li
@@ -86,6 +99,7 @@ function Step({ number, done, title, text, action }) {
         }`}
     >
       <div className="flex items-center gap-2.5">
+        {/* Tamamlanıbsa ✓, yoxsa addımın nömrəsi */}
         {done ? (
           <span className="grid size-7 place-items-center rounded-full bg-success text-white dark:text-[#06210f]">
             <Icon name="check" size={15} stroke={2.4} />
@@ -100,6 +114,7 @@ function Step({ number, done, title, text, action }) {
         </strong>
       </div>
       <p className="text-[13.5px] leading-relaxed text-ink-2">{text}</p>
+      {/* mt-auto — düymə həmişə kartın ən aşağısındadır, kartlar eyni hündürlükdə görünür */}
       <div className="mt-auto">
         {done ? <span className="text-[13px] font-medium text-success">Hazırdır</span> : action}
       </div>
@@ -107,7 +122,11 @@ function Step({ number, done, title, text, action }) {
   )
 }
 
+// ─────────────────────────────────────────────────────────────
+// GettingStarted — yeni istifadəçi üçün 3 addım. Hər addımın "done" vəziyyəti real datadan hesablanır.
+// ─────────────────────────────────────────────────────────────
 function GettingStarted({ projects }) {
+  // İlk layihə — 2-ci və 3-cü addımların düymələri ona aparır.
   const first = projects[0]
   const steps = [
     {
@@ -123,6 +142,7 @@ function GettingStarted({ projects }) {
     {
       title: 'Özünüzə tapşırıq təyin edin',
       text: 'Layihədə "Tapşırıq əlavə et" düyməsini basın və icraçı olaraq özünüzü seçin.',
+      // Bu bölmə yalnız heç bir tapşırıq olmayanda göstərilir, deməli bu addım burada həmişə tamamlanmamışdır.
       done: false,
       action: first ? (
         <Link to={`/projects/${first._id}`} className="btn btn-ghost btn-sm">
@@ -136,6 +156,7 @@ function GettingStarted({ projects }) {
     {
       title: 'Komandanı dəvət edin',
       text: 'Layihənin "Üzvlər" bölməsində həmkarlarınızı e-poçtla əlavə edin.',
+      // Ən azı bir layihədə 1-dən çox üzv varsa — komanda dəvət olunub. memberCount yoxdursa 1 sayılır.
       done: projects.some((p) => (p.memberCount ?? 1) > 1),
       action: first ? (
         <Link to={`/projects/${first._id}?tab=members`} className="btn btn-ghost btn-sm">
@@ -146,9 +167,11 @@ function GettingStarted({ projects }) {
       ),
     },
   ]
+  // Tamamlanan addımların sayı (yuxarıdakı proqres üçün).
   const doneCount = steps.filter((s) => s.done).length
 
   return (
+    // aria-labelledby — bölmənin adı id="start-title" olan başlıqdan götürülür (ekran oxuyucu üçün).
     <section className="grid gap-5 rounded-panel border border-line p-5 sm:p-6" aria-labelledby="start-title">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="grid max-w-[60ch] gap-1">
@@ -164,6 +187,7 @@ function GettingStarted({ projects }) {
           <span className="text-[13px] text-ink-2 tabular-nums">
             <strong className="font-semibold text-ink">{doneCount}</strong> / {steps.length} addım
           </span>
+          {/* Hər addım üçün bir zolaq: yaşıl — hazır, boz — yox */}
           <span className="flex gap-1" aria-hidden="true">
             {steps.map((s) => (
               <span key={s.title} className={`h-1.5 flex-1 rounded-full ${s.done ? 'bg-success' : 'bg-surface-3'}`} />
@@ -173,6 +197,7 @@ function GettingStarted({ projects }) {
       </div>
 
       <ol className="grid gap-3 md:grid-cols-3">
+        {/* {...s} — addımın bütün sahələri (title, text, done, action) props kimi ötürülür */}
         {steps.map((s, i) => (
           <Step key={s.title} number={i + 1} {...s} />
         ))}
@@ -183,6 +208,7 @@ function GettingStarted({ projects }) {
 
 /* ---------------- Layihələr siyahısı ---------------- */
 
+// ProjectList — qısa layihə siyahısı. total — "Hamısı (N)" linki üçün ümumi say.
 function ProjectList({ projects, total }) {
   return (
     <section aria-labelledby="projects-title">
@@ -207,6 +233,7 @@ function ProjectList({ projects, total }) {
                 <span className="truncate font-medium">{p.name}</span>
                 {p.description && <span className="truncate text-[12.5px] text-ink-3">{p.description}</span>}
               </span>
+              {/* "!= null" — həm null, həm undefined yoxlanılır (0 isə göstərilir) */}
               {p.memberCount != null && (
                 <span className="inline-flex items-center gap-1 text-[12.5px] text-ink-3" title="Üzvlərin sayı">
                   <Icon name="users" size={14} /> {p.memberCount}
@@ -223,16 +250,24 @@ function ProjectList({ projects, total }) {
 
 /* ---------------- Səhifə ---------------- */
 
+// ─────────────────────────────────────────────────────────────
+// Home — ana səhifə.
+// ─────────────────────────────────────────────────────────────
 export default function Home() {
   useDocumentTitle('Ana səhifə')
   const { user } = useAuth()
+  // Ana səhifə xülasəsi: { myTasks, projectCount, dueSoon }.
   const { data, isLoading, isError, error, refetch } = useGetDashboardQuery()
   // Yan menyu ilə eyni sorğu — keşdən gəlir
   const { data: projectsData } = useGetProjectsQuery({ limit: 100, sort: 'name' })
   const [openTaskId, setOpenTaskId] = useState(null)
 
+  // Gündəm qrupları yalnız dueSoon dəyişəndə yenidən hesablanır.
+  // Diqqət: bütün hook-lar aşağıdakı "if (isLoading) return" sətirlərindən ƏVVƏL çağırılır —
+  // React-da hook-ların sırası hər render-də eyni olmalıdır.
   const agenda = useMemo(() => groupByDay(data?.dueSoon ?? []), [data?.dueSoon])
 
+  // Yüklənir → skelet; xəta → mesaj və "Yenidən cəhd et".
   if (isLoading) return <HomeSkeleton />
   if (isError) {
     return (
@@ -250,11 +285,14 @@ export default function Home() {
     )
   }
 
+  // Bu nöqtədə data mütləq var: yüklənmə və xəta halları yuxarıda qaytarılıb.
   const { myTasks, projectCount, dueSoon } = data
+  // done — tamamlananlar, active — qalanlar, progress — tamamlanma faizi (0-a bölmə olmasın deyə yoxlanılır).
   const done = myTasks.byStatus.done ?? 0
   const active = myTasks.total - done
   const progress = myTasks.total ? Math.round((done / myTasks.total) * 100) : 0
   const activeProjects = (projectsData?.projects ?? []).filter((p) => p.status !== 'archived')
+  // "Aysel Quliyeva" → "Aysel". isNew — hələ heç bir tapşırıq təyin olunmayıb.
   const firstName = user?.name?.split(' ')[0] ?? ''
   const isNew = myTasks.total === 0
 
@@ -272,6 +310,7 @@ export default function Home() {
         }
       />
 
+      {/* Yeni istifadəçi — "İşə başlayın"; digərləri — işin axını, gündəm və gecikənlər */}
       {isNew ? (
         <>
           <GettingStarted projects={activeProjects} />
@@ -302,6 +341,7 @@ export default function Home() {
 
             <FlowBar counts={myTasks.byStatus} height={12} label="Tapşırıqlarımın mərhələlər üzrə bölgüsü" />
 
+            {/* Hər status üçün say; klik — həmin statusla filtrlənmiş Tapşırıqlar səhifəsi */}
             <ul className="-mx-2 grid grid-cols-2 gap-1 sm:grid-cols-4">
               {TASK_STATUSES.map((s) => (
                 <li key={s.value}>
@@ -333,6 +373,7 @@ export default function Home() {
                 <span id="agenda-title">Yaxın 7 gün</span>
               </SectionTitle>
 
+              {/* Yaxın 7 gündə son tarix yoxdursa — sakit mesaj; varsa — günlərə görə qruplar */}
               {dueSoon.length === 0 ? (
                 <div className="flex items-center gap-3.5 rounded-panel border border-dashed border-line-strong px-4 py-4">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-3 text-ink-3">
@@ -356,6 +397,7 @@ export default function Home() {
                       <ul className="overflow-hidden rounded-panel border border-line">
                         {group.items.map((t) => (
                           <li key={t._id} className="border-b border-line last:border-b-0">
+                            {/* Klik — tapşırıq səhifədən çıxmadan pəncərədə açılır (TaskDetailModal) */}
                             <button
                               type="button"
                               className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-surface-2"
@@ -423,6 +465,7 @@ export default function Home() {
         </>
       )}
 
+      {/* Nadir hal: tapşırıqlar var, amma heç bir aktiv layihə yoxdur (məs. hamısı arxivlənib) */}
       {projectCount === 0 && activeProjects.length === 0 && !isNew && (
         <div className="rounded-panel border border-dashed border-line-strong">
           <EmptyState
@@ -438,6 +481,7 @@ export default function Home() {
         </div>
       )}
 
+      {/* taskId null olanda pəncərə bağlıdır */}
       <TaskDetailModal taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
     </Page>
   )

@@ -9,10 +9,14 @@ import Icon from './Icon'
 import Modal from './Modal'
 import TaskForm from './TaskForm'
 
+// ─────────────────────────────────────────────────────────────
+// TaskCreateModal — props: open, onClose, project, defaultStatus (hansı sütundan açılıb).
+// ─────────────────────────────────────────────────────────────
 export default function TaskCreateModal({ open, onClose, project, defaultStatus }) {
   const [createTask, { isLoading, error, reset }] = useCreateTaskMutation()
   const toast = useToast()
 
+  // Bağlayanda mutation vəziyyəti (xəta) sıfırlanır — növbəti açılışda köhnə xəta görünməsin.
   function close() {
     reset()
     onClose()
@@ -20,6 +24,7 @@ export default function TaskCreateModal({ open, onClose, project, defaultStatus 
 
   async function handleSubmit(values) {
     try {
+      // Formanın dəyərlərinə layihənin id-si əlavə olunur.
       await createTask({ ...values, project: project._id }).unwrap()
       toast.success('Tapşırıq yaradıldı')
       close()
@@ -52,6 +57,7 @@ export default function TaskCreateModal({ open, onClose, project, defaultStatus 
           {generalError}
         </div>
       )}
+      {/* key={defaultStatus} — başqa sütunun "+" düyməsi ilə açılanda forma yenidən yaradılır, status düzgün gəlir */}
       {open && (
         <TaskForm
           key={defaultStatus}

@@ -15,6 +15,10 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import Icon from './Icon'
 
+// ─────────────────────────────────────────────────────────────
+// Segmented — props: options, value, onChange, label, iconOnly, size ("md" | "sm").
+// role="radiogroup" — ekran oxuyucu bunu "bir seçim" qrupu kimi oxuyur.
+// ─────────────────────────────────────────────────────────────
 export default function Segmented({ options, value, onChange, label, iconOnly = false, size = 'md' }) {
   return (
     <div
@@ -23,6 +27,7 @@ export default function Segmented({ options, value, onChange, label, iconOnly = 
       className="inline-flex shrink-0 rounded-[9px] bg-surface-3 p-0.75"
     >
       {options.map((option) => {
+        // role="radio" + aria-checked — hər düymə qrupun bir variantıdır.
         const active = option.value === value
         return (
           <button
@@ -54,9 +59,11 @@ export default function Segmented({ options, value, onChange, label, iconOnly = 
 
 /* ---------------- Tema seçimi ---------------- */
 
+// KEY — localStorage açarı. listeners — tema dəyişəndə xəbər veriləcək funksiyalar (abunəçilər).
 const KEY = 'taskflow-theme'
 const listeners = new Set()
 
+// Saxlanmış temanı oxu. try/catch — bəzi hallarda (gizli rejim, bloklanmış saxlama) localStorage xəta atır.
 function read() {
   try {
     const value = localStorage.getItem(KEY)
@@ -66,6 +73,7 @@ function read() {
   }
 }
 
+// Temanı tətbiq et: <html data-theme="dark">. "system" — atribut silinir, CSS sistemin seçiminə baxır.
 function apply(theme) {
   const root = document.documentElement
   if (theme === 'system') root.removeAttribute('data-theme')
@@ -73,10 +81,16 @@ function apply(theme) {
 }
 
 // Modul yüklənən kimi tətbiq et — ilk render-dən əvvəl, "yanıb-sönmə" olmasın
+// typeof document — server mühitində (SSR, testlər) document olmur, xəta verməsin.
 if (typeof document !== 'undefined') apply(read())
 
+// current — cari tema modul səviyyəsində saxlanılır: bütün ThemeSwitch-lər eyni dəyəri görür.
 let current = typeof window !== 'undefined' ? read() : 'system'
 
+// useSyncExternalStore — React-dan kənarda saxlanan dəyərə (current) abunə olmaq üçün hook:
+//   1) subscribe — abunəçini əlavə edir və silmək üçün funksiya qaytarır
+//   2) getSnapshot — cari dəyər
+//   3) getServerSnapshot — server render üçün dəyər
 function useTheme() {
   const theme = useSyncExternalStore(
     (cb) => {
@@ -87,6 +101,8 @@ function useTheme() {
     () => 'system',
   )
 
+  // setTheme — temanı dəyiş: yadda saxla, tətbiq et və bütün abunəçilərə xəbər ver.
+  // Beləcə menyudakı və Profil səhifəsindəki ThemeSwitch-lər eyni anda yenilənir.
   const setTheme = useCallback((next) => {
     current = next
     try {
@@ -102,12 +118,14 @@ function useTheme() {
   return { theme, setTheme }
 }
 
+// Tema variantları (ikonlu).
 const OPTIONS = [
   { value: 'system', label: 'Sistem teması', icon: 'monitor' },
   { value: 'light', label: 'İşıqlı tema', icon: 'sun' },
   { value: 'dark', label: 'Qaranlıq tema', icon: 'moon' },
 ]
 
+// ThemeSwitch — Segmented-in kiçik, yalnız ikonlu variantı.
 export function ThemeSwitch() {
   const { theme, setTheme } = useTheme()
   return <Segmented label="Tema" options={OPTIONS} value={theme} onChange={setTheme} iconOnly size="sm" />
