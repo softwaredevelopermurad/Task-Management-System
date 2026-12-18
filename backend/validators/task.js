@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * validators/task.js
@@ -8,8 +8,8 @@
  * validator da avtomatik uyğunlaşır.
  */
 
-const { Joi, objectId, pagination, searchText } = require('./common');
-const { TASK_STATUS, TASK_PRIORITY } = require('../models/Task');
+const { Joi, objectId, pagination, searchText } = require("./common");
+const { TASK_STATUS, TASK_PRIORITY } = require("../models/Task");
 
 const statusValues = Object.values(TASK_STATUS); // ["todo", "in_progress", "review", "done"]
 const priorityValues = Object.values(TASK_PRIORITY); // ["low", "medium", "high", "urgent"]
@@ -35,7 +35,7 @@ const createTask = {
   body: Joi.object({
     project: objectId.required(),
     title: Joi.string().trim().min(1).max(200).required(),
-    description: Joi.string().trim().max(5000).allow(''),
+    description: Joi.string().trim().max(5000).allow(""),
     status: Joi.string().valid(...statusValues),
     priority: Joi.string().valid(...priorityValues),
     assignee: objectId.allow(null),
@@ -52,7 +52,7 @@ const updateTask = {
   params: taskIdParam.params,
   body: Joi.object({
     title: Joi.string().trim().min(1).max(200),
-    description: Joi.string().trim().max(5000).allow(''),
+    description: Joi.string().trim().max(5000).allow(""),
     status: Joi.string().valid(...statusValues),
     priority: Joi.string().valid(...priorityValues),
     assignee: objectId.allow(null),
@@ -71,18 +71,28 @@ const listTasks = {
     project: objectId,
     // ?status=todo&status=done  və ya  ?status=todo
     // .single() — tək dəyər gəlsə də massivə çevrilir: "todo" → ["todo"]
-    status: Joi.array().items(Joi.string().valid(...statusValues)).single(),
-    priority: Joi.array().items(Joi.string().valid(...priorityValues)).single(),
+    status: Joi.array()
+      .items(Joi.string().valid(...statusValues))
+      .single(),
+    priority: Joi.array()
+      .items(Joi.string().valid(...priorityValues))
+      .single(),
     // "me" — mənə təyin olunanlar, "unassigned" — heç kimə təyin olunmayanlar
     // və ya konkret istifadəçinin id-si
-    assignee: Joi.alternatives().try(Joi.string().valid('me', 'unassigned'), objectId),
+    assignee: Joi.alternatives().try(
+      Joi.string().valid("me", "unassigned"),
+      objectId,
+    ),
     tag: Joi.string().trim().lowercase().max(30),
     search: searchText,
     dueFrom: Joi.date().iso(),
     // dueFrom verilibsə, dueTo ondan əvvəl ola bilməz
     dueTo: Joi.date()
       .iso()
-      .when('dueFrom', { is: Joi.exist(), then: Joi.date().min(Joi.ref('dueFrom')) }),
+      .when("dueFrom", {
+        is: Joi.exist(),
+        then: Joi.date().min(Joi.ref("dueFrom")),
+      }),
     overdue: Joi.boolean(),
     sort: Joi.string().max(100), // məs. "-priority,dueDate"
   }),
