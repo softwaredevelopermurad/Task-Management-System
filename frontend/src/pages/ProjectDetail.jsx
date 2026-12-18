@@ -119,8 +119,8 @@ function Menu({ label, items, icon = 'more', align = 'right', buttonClassName = 
                 role="menuitem"
                 disabled={item.disabled}
                 className={`flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-left text-[14px] outline-none disabled:opacity-45 ${item.danger
-                    ? 'text-danger hover:bg-danger-soft focus-visible:bg-danger-soft'
-                    : 'text-ink hover:bg-surface-3 focus-visible:bg-surface-3'
+                  ? 'text-danger hover:bg-danger-soft focus-visible:bg-danger-soft'
+                  : 'text-ink hover:bg-surface-3 focus-visible:bg-surface-3'
                   }`}
                 onClick={() => {
                   // Əvvəl menyu bağlanır, sonra bəndin əməliyyatı (onSelect) çağırılır.
