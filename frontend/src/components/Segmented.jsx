@@ -39,12 +39,12 @@ export default function Segmented({ options, value, onChange, label, iconOnly = 
             title={iconOnly ? option.label : undefined}
             onClick={() => onChange(option.value)}
             className={`inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-[background-color,color,box-shadow] ${iconOnly
-                ? size === 'sm'
-                  ? 'size-7'
-                  : 'size-8'
-                : size === 'sm'
-                  ? 'min-h-7 px-2 text-[12.5px]'
-                  : 'min-h-8 px-3 text-[13.5px]'
+              ? size === 'sm'
+                ? 'size-7'
+                : 'size-8'
+              : size === 'sm'
+                ? 'min-h-7 px-2 text-[12.5px]'
+                : 'min-h-8 px-3 text-[13.5px]'
               } ${active ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'
               }`}
           >
